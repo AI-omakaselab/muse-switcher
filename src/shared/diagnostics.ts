@@ -202,6 +202,11 @@ export function formatDurationCompact(ms: number, locale: ResolvedLang): string 
     if (hours > 0) return `${hours}시간${mins > 0 ? ` ${mins}분` : ""}`;
     return `${mins}분`;
   }
+  if (locale === "ja-JP") {
+    if (days > 0) return `${days}日${hours > 0 ? `${hours}時間` : ""}`;
+    if (hours > 0) return `${hours}時間${mins > 0 ? `${mins}分` : ""}`;
+    return `${mins}分`;
+  }
   if (locale === "zh-CN") {
     if (days > 0) return `${days}天${hours > 0 ? `${hours}小时` : ""}`;
     if (hours > 0) return `${hours}小时${mins > 0 ? `${mins}分` : ""}`;
@@ -308,11 +313,61 @@ function localizeQuotaFieldKo(raw: string): string {
   return raw;
 }
 
+function localizeQuotaFieldJa(raw: string): string {
+  const labels: Record<string, string> = {
+    "基础额度": "基本枠", "基础": "基本", "基础版": "基本", "免费版": "無料", "专业版": "Pro", "团队版": "チーム",
+    "额外的使用额度": "追加枠", "额外额度": "追加枠", "周限额": "週の上限",
+    "weekly": "週の上限", "weekly quota": "週の上限", "base quota": "基本枠", "free": "無料", "basic": "基本",
+    "pro": "Pro", "team": "チーム", "top-up": "追加枠", "extra quota": "追加枠",
+  };
+  const source = raw.trim();
+  const key = source.toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(labels, key)) return labels[key];
+  const used = source.match(/^(?:(?:已使用|已用)\s*([\d.]+)%|([\d.]+)%\s*used)$/i);
+  if (used) return `${used[1] || used[2]}% 使用`;
+  const left = source.match(/^(?:剩余\s*([\d.]+)%|([\d.]+)%\s*left)$/i);
+  if (left) return `残り ${left[1] || left[2]}%`;
+  return raw;
+}
+
+function buildQuotaHoverTooltipJa(acc: MuseAccountRecord, nowMs: number): string {
+  const lines: string[] = [];
+  const d = acc.quotaDetail;
+  const row = (label: string, value: string | null | undefined, percent: number | null | undefined): string => {
+    const v = value ? localizeQuotaFieldJa(value) : "";
+    if (typeof percent !== "number") return `${label}：${v || "-"}`;
+    const pct = Math.max(0, Math.min(100, Math.round(percent)));
+    return `${label}：${pct}% 使用（残り ${100 - pct}%）${v ? ` · ${v}` : ""}`;
+  };
+  if (d) {
+    lines.push(row(d.planLabel ? localizeQuotaFieldJa(d.planLabel) : "基本枠", d.planValue, d.planUsedPercent));
+    if (d.planSubtext) {
+      const ms = extractResetCountdownMs(d.planSubtext, nowMs);
+      const relative = /(?:\b(?:in|left|remain|reset|resets|remaining)\b|后(?:重置|刷新|恢复))/i.test(d.planSubtext);
+      if (ms !== null && relative) lines.push(`リセット：${formatDurationCompact(ms, "ja-JP")}後`);
+      else if (ms !== null) lines.push(`リセット：${d.planSubtext}（約${formatDurationCompact(ms, "ja-JP")}後）`);
+      else lines.push(`リセット：${d.planSubtext}`);
+    }
+    if (d.extraLabel) {
+      lines.push(row(localizeQuotaFieldJa(d.extraLabel), d.extraValue, d.extraUsedPercent));
+      if (d.extraSubtext) lines.push(`追加枠の補足：${d.extraSubtext}`);
+    }
+  } else if (acc.quotaText) {
+    lines.push(`残量：${localizeQuotaFieldJa(acc.quotaText)}`);
+  }
+  if (acc.lastSyncedAtMs && acc.lastSyncedAtMs > 0) {
+    const ageMs = Math.max(0, nowMs - acc.lastSyncedAtMs);
+    lines.push(`更新：${ageMs < 60_000 ? "たった今" : `${formatDurationCompact(ageMs, "ja-JP")}前`}`);
+  }
+  return lines.join("\n");
+}
+
 export function buildQuotaHoverTooltip(
   acc: MuseAccountRecord,
   locale: ResolvedLang,
   nowMs: number = Date.now()
 ): string {
+  if (locale === "ja-JP") return buildQuotaHoverTooltipJa(acc, nowMs);
   const isZh = locale === "zh-CN";
   const isKo = locale === "ko-KR";
   const lines: string[] = [];
@@ -409,6 +464,18 @@ export function formatProxyCheckBadge(
   const isKo = locale === "ko-KR";
   const ageMs = Math.max(0, nowMs - entry.checkedAtMs);
   const stale = ageMs >= PROXY_CHECK_STALE_MS;
+  if (locale === "ja-JP") {
+    const ago = ageMs < 60_000 ? "たった今" : `${formatDurationCompact(ageMs, locale)}前`;
+    const ip = entry.exitIp
+      ? `${entry.exitIp}${entry.exitCountry ? ` ${entry.exitCountry}` : ""}`
+      : entry.ok
+        ? "正常"
+        : "失敗";
+    const latency = typeof entry.latencyMs === "number" ? ` · ${entry.latencyMs}ms` : "";
+    const note = stale ? "\n（4時間以上前の結果です。もう一度測定してください）" : "";
+    const at = new Date(entry.checkedAtMs).toLocaleString("ja-JP");
+    return { label: `${ip} · ${ago}`, title: `前回の測定：${ip}${latency}\n測定時刻：${at}${note}`, stale };
+  }
   const ageStr =
     ageMs < 60_000
       ? isKo

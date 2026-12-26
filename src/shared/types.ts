@@ -1,10 +1,10 @@
 export type MemberKind = "muse" | "api" | "cli";
 export type AuthState = "unknown" | "authenticated" | "logged_out";
 export type ThemeMode = "system" | "light" | "dark";
-export type LanguageMode = "auto" | "zh-CN" | "en-US" | "ko-KR";
+export type LanguageMode = "auto" | "zh-CN" | "en-US" | "ko-KR" | "ja-JP";
 
 /** Resolved UI locale after applying language preference and system default. */
-export type ResolvedLang = "zh-CN" | "en-US" | "ko-KR";
+export type ResolvedLang = "zh-CN" | "en-US" | "ko-KR" | "ja-JP";
 export type AppSection = "accounts" | "groups" | "skills_plugins" | "muse_code" | "usage" | "sync" | "settings";
 
 export interface ScheduledTaskItem {

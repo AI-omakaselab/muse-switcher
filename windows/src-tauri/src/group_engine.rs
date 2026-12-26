@@ -305,6 +305,9 @@ pub fn build_group_member_prompt(
     }
   }
 
+  // Stage prompts are written in Chinese; keep replies (headings included) in the user's language.
+  sys_parts.push("[输出语言]\n全文（包括小标题）请使用与「当前问题」相同的语言。".into());
+
   let system_prompt = sys_parts.join("\n\n");
   let mut user_parts = Vec::new();
   if let Some(st) = stage_instruction {

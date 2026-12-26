@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { translateZhToEn, translateZhToKo } from "../renderer/i18n-dom";
+import { hasJaTranslation, translateZhToEn, translateZhToJa, translateZhToKo } from "../renderer/i18n-dom";
+import { EXACT_PHRASES_JA } from "../renderer/i18n-dom-ja";
 
 test("translateZhToEn translates core Settings, Sidebar, and dynamic quota strings", () => {
   assert.equal(translateZhToEn("软件更新与自动升级"), "Software Updates");
@@ -82,5 +83,34 @@ test("Korean exact phrase catalog contains localized values and returns them unc
     assert.ok(translation.length > 0, source);
     assert.doesNotMatch(translation, /[\u4e00-\u9fff]/, source);
     assert.equal(translateZhToKo(source), translation, source);
+  }
+});
+
+test("translateZhToJa translates settings, dynamic labels and group errors", () => {
+  assert.equal(translateZhToJa("检查更新"), "アップデートを確認");
+  assert.equal(translateZhToJa("剩余 77 天"), "残り 77日");
+  assert.equal(translateZhToJa("视频额度冷却中，剩余 2天3h"), "動画は休止中、残り 2日3時間");
+  assert.equal(translateZhToJa("托管讨论 2/2"), "自動討論 2/2");
+  assert.equal(translateZhToJa("已删除账号「今天$&」"), "アカウント「今天$&」を削除しました");
+  assert.equal(translateZhToJa("正文不变"), "正文不变");
+});
+
+test("Japanese output is stable when the DOM pass runs again, and same-spelling words count as translated", () => {
+  for (const value of Object.values(EXACT_PHRASES_JA)) assert.equal(translateZhToJa(value), value);
+  assert.equal(translateZhToJa("管理"), "管理");
+  assert.equal(hasJaTranslation("管理"), true);
+  assert.equal(hasJaTranslation("没有译文的句子"), false);
+});
+
+test("language selection honors Japanese", async () => {
+  const { resolveLang, t } = await import("../renderer/i18n");
+  const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  try {
+    Object.defineProperty(globalThis, "navigator", { configurable: true, value: { language: "ja" } });
+    assert.equal(resolveLang("auto"), "ja-JP");
+    assert.equal(t("addAccount", "ja-JP"), "アカウントを追加");
+  } finally {
+    if (original) Object.defineProperty(globalThis, "navigator", original);
+    else Reflect.deleteProperty(globalThis, "navigator");
   }
 });

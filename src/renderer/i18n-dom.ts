@@ -4,6 +4,7 @@
  * user-authored names, emails, and chat contents untouched.
  */
 
+import { EXACT_PHRASES_JA, REGEX_RULES_JA, localizeEmbeddedUnitsJa } from "./i18n-dom-ja";
 import type { ResolvedLang } from "../shared/types";
 import {
   EXACT_PHRASES_KO,
@@ -660,9 +661,21 @@ export function translateZhToKo(raw: string): string {
   return translateZhWithTables(raw, EXACT_PHRASES_KO, REGEX_RULES_KO, localizeEmbeddedUnitsKo, false);
 }
 
+export function translateZhToJa(raw: string): string {
+  return translateZhWithTables(raw, EXACT_PHRASES_JA, REGEX_RULES_JA, localizeEmbeddedUnitsJa, false);
+}
+
+/** Japanese output may legitimately equal the Chinese source (e.g. 管理), so check the tables directly. */
+export function hasJaTranslation(raw: string): boolean {
+  const trimmed = (raw || "").trim();
+  if (!trimmed || !/[\u4e00-\u9fff]/.test(trimmed)) return true;
+  return Object.prototype.hasOwnProperty.call(EXACT_PHRASES_JA, trimmed) || REGEX_RULES_JA.some(([re]) => re.test(trimmed));
+}
+
 export function translateZhForLang(raw: string, lang: ResolvedLang): string {
   if (lang === "en-US") return translateZhToEn(raw);
   if (lang === "ko-KR") return translateZhToKo(raw);
+  if (lang === "ja-JP") return translateZhToJa(raw);
   return raw;
 }
 
@@ -674,6 +687,9 @@ export function pickLocalizedReleaseNotes(raw: string, lang: ResolvedLang): stri
   const enMatch = text.match(/(?:^|\n)#{1,3}\s*English\s*\n([\s\S]*?)(?=\n#{1,3}\s|$)/i);
   const zhMatch = text.match(/(?:^|\n)#{1,3}\s*中文\s*\n([\s\S]*?)(?=\n#{1,3}\s|$)/);
   const koMatch = text.match(/(?:^|\n)#{1,3}\s*(?:한국어|Korean)\s*\n([\s\S]*?)(?=\n#{1,3}\s|$)/i);
+  const jaMatch = text.match(/(?:^|\n)#{1,3}\s*(?:日本語|Japanese)\s*\n([\s\S]*?)(?=\n#{1,3}\s|$)/i);
+  if (lang === "ja-JP" && jaMatch?.[1]?.trim()) return jaMatch[1].trim();
+  if (lang === "ja-JP" && enMatch?.[1]?.trim()) return enMatch[1].trim();
   if (lang === "en-US" && enMatch?.[1]?.trim()) return enMatch[1].trim();
   if (lang === "ko-KR" && koMatch?.[1]?.trim()) return koMatch[1].trim();
   if (lang === "ko-KR" && enMatch?.[1]?.trim()) return enMatch[1].trim();
@@ -683,7 +699,7 @@ export function pickLocalizedReleaseNotes(raw: string, lang: ResolvedLang): stri
 
 export function applyLocaleDomPass(root: HTMLElement, lang: ResolvedLang): void {
   if (lang === "zh-CN") return;
-  const translate = lang === "ko-KR" ? translateZhToKo : translateZhToEn;
+  const translate = lang === "ko-KR" ? translateZhToKo : lang === "ja-JP" ? translateZhToJa : translateZhToEn;
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null = walker.nextNode();

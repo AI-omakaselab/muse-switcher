@@ -162,7 +162,7 @@ import {
   type ShareCardRenderResult,
 } from "./group-share-card";
 import { loadLanguagePref, resolveLang, saveLanguagePref, t } from "./i18n";
-import { applyLocaleDomPass, pickLocalizedReleaseNotes, translateZhForLang, translateZhToKo } from "./i18n-dom";
+import { applyLocaleDomPass, hasJaTranslation, pickLocalizedReleaseNotes, translateZhForLang, translateZhToJa, translateZhToKo } from "./i18n-dom";
 import { BRAND_LOGO_SVG, ICO } from "./icons";
 
 const api: MuseDesktopApi = createNativeMuseApi();
@@ -355,6 +355,7 @@ function bi(zh: string, en: string): string {
     const ko = translateZhToKo(zh);
     return ko === zh && /[\u4e00-\u9fff]/.test(zh) ? en : ko;
   }
+  if (lang === "ja-JP") return hasJaTranslation(zh) ? translateZhToJa(zh) : en;
   return zh;
 }
 
@@ -366,6 +367,7 @@ function pickLocaleField(zh: string, en: string): string {
     const ko = translateZhToKo(zh);
     if (ko !== zh && !/[\u4e00-\u9fff]/.test(ko)) return ko;
   }
+  if (lang === "ja-JP" && hasJaTranslation(zh)) return translateZhToJa(zh);
   return en;
 }
 
@@ -377,6 +379,7 @@ function cycleLanguageMode(): LanguageMode {
   const cur = resolvedUiLang();
   if (cur === "zh-CN") return "en-US";
   if (cur === "en-US") return "ko-KR";
+  if (cur === "ko-KR") return "ja-JP";
   return "zh-CN";
 }
 
@@ -384,6 +387,7 @@ function langToggleButtonLabel(): string {
   const cur = resolvedUiLang();
   if (cur === "zh-CN") return "EN";
   if (cur === "en-US") return "한";
+  if (cur === "ko-KR") return "日";
   return "中";
 }
 
@@ -391,6 +395,7 @@ function langToggleButtonTitle(): string {
   const cur = resolvedUiLang();
   if (cur === "zh-CN") return "Switch to English";
   if (cur === "en-US") return "한국어로 전환";
+  if (cur === "ko-KR") return "日本語に切り替え";
   return "切换为简体中文";
 }
 
@@ -1316,6 +1321,7 @@ function refreshGroupTelemetryTimers(): void {
   const uiLocale = resolvedUiLang();
   const isEn = uiLocale === "en-US";
   const isKo = uiLocale === "ko-KR";
+  const isJa = uiLocale === "ja-JP";
   pills.forEach((pill) => {
     const since = Number(pill.dataset.activeSince || 0);
     if (!since) return;
@@ -1331,6 +1337,8 @@ function refreshGroupTelemetryTimers(): void {
       if (stateEl) {
         stateEl.textContent = isKo
           ? `응답 지연 ${elapsedSec}초`
+          : isJa
+          ? `反応なし ${elapsedSec}秒`
           : isEn
             ? `Stalled ${elapsedSec}s`
             : `疑似假死 ${elapsedSec}s`;
@@ -1343,11 +1351,15 @@ function refreshGroupTelemetryTimers(): void {
           kind === "sending"
             ? isKo
               ? `전송 중 ${elapsedSec}초`
+              : isJa
+              ? `送信中 ${elapsedSec}秒`
               : isEn
                 ? `Sending ${elapsedSec}s`
                 : `派发中 ${elapsedSec}s`
             : isKo
               ? `작업 중 ${elapsedSec}초`
+              : isJa
+              ? `作業中 ${elapsedSec}秒`
               : isEn
                 ? `Working ${elapsedSec}s`
                 : `干活中 ${elapsedSec}s`;
@@ -4673,6 +4685,7 @@ function formatHourAxisLabel(ms: number): string {
     if (h === 12) return "오후 12시";
     return `오후 ${h - 12}시`;
   }
+  if (axisLang === "ja-JP") return `${h}時`;
   if (h === 0) return "凌晨0时";
   if (h < 6) return `凌晨${h}时`;
   if (h < 12) return `上午${h}时`;
@@ -5971,6 +5984,7 @@ function renderSettingsStage(): string {
                 <option value="zh-CN" ${languagePref === "zh-CN" ? "selected" : ""}>简体中文</option>
                 <option value="en-US" ${languagePref === "en-US" ? "selected" : ""}>English</option>
                 <option value="ko-KR" ${languagePref === "ko-KR" ? "selected" : ""}>한국어</option>
+                <option value="ja-JP" ${languagePref === "ja-JP" ? "selected" : ""}>日本語</option>
               </select>
             </div>
             <div class="toggle-row">

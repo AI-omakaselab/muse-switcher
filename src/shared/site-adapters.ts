@@ -42,6 +42,8 @@ export function builtinSiteAdapters(): SiteAdapterConfig[] {
         'button[aria-label*="新增旁聊"]',
         'button[aria-label*="開啟旁聊"]',
         'button[aria-label*="New side chat" i]',
+        'button[aria-label*="新しいサイドチャット"]',
+        'button[aria-label*="新しいチャット"]',
         'button[aria-label*="New chat" i]',
         'a[aria-label*="新對話"]',
         'a[aria-label*="New chat" i]',

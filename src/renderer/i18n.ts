@@ -7,7 +7,7 @@ const LANG_STORAGE_KEY = "muse_switcher_language_v1";
 export function loadLanguagePref(): LanguageMode {
   try {
     const raw = localStorage.getItem(LANG_STORAGE_KEY);
-    if (raw === "zh-CN" || raw === "en-US" || raw === "ko-KR" || raw === "auto") return raw;
+    if (raw === "zh-CN" || raw === "en-US" || raw === "ko-KR" || raw === "ja-JP" || raw === "auto") return raw;
   } catch {
     // ignore
   }
@@ -24,11 +24,12 @@ export function saveLanguagePref(mode: LanguageMode): void {
 
 export function resolveLang(pref?: LanguageMode): ResolvedLang {
   const mode = pref ?? loadLanguagePref();
-  if (mode === "zh-CN" || mode === "en-US" || mode === "ko-KR") return mode;
+  if (mode === "zh-CN" || mode === "en-US" || mode === "ko-KR" || mode === "ja-JP") return mode;
   const nav = (typeof navigator !== "undefined" ? navigator.language : "zh-CN") || "zh-CN";
   const lower = nav.toLowerCase();
   if (lower.startsWith("zh")) return "zh-CN";
   if (lower.startsWith("ko")) return "ko-KR";
+  if (lower.startsWith("ja")) return "ja-JP";
   return "en-US";
 }
 
@@ -67,14 +68,14 @@ const DICT = {
     cmdHandoff: "携带上下文接力续聊",
     cmdRelay: "打开手机互联（Muse Relay）",
     cmdTheme: "切换浅色 / 深色主题",
-    cmdLang: "切换界面语言 (中 / EN / 한)",
+    cmdLang: "切换界面语言 (中 / EN / 한 / 日)",
     cmdLock: "立即锁定应用",
     cmdZoomIn: "放大当前 Muse 页面 (⌘+)",
     cmdZoomOut: "缩小当前 Muse 页面 (⌘-)",
     cmdZoomReset: "重置当前 Muse 页面缩放 (⌘0)",
     settingsTitle: "偏好设置与更新",
     settingsLangTitle: "界面语言",
-    settingsLangDesc: "默认跟随系统语言，支持中文、英文和韩文实时切换。",
+    settingsLangDesc: "默认跟随系统语言，支持中文、英文、韩文和日文实时切换。",
     settingsLangAuto: "跟随系统",
     settingsThemeTitle: "界面主题",
     settingsThemeDesc: "跟随系统外观或手动固定浅色 / 深色主题。",
@@ -135,14 +136,14 @@ const DICT = {
     cmdHandoff: "Continue Conversation on Best Account",
     cmdRelay: "Open Mobile Relay Pairing",
     cmdTheme: "Toggle Light / Dark Theme",
-    cmdLang: "Switch UI Language (ZH / EN / KO)",
+    cmdLang: "Switch UI Language (ZH / EN / KO / JA)",
     cmdLock: "Lock App Now",
     cmdZoomIn: "Zoom In Active Muse Page (⌘+)",
     cmdZoomOut: "Zoom Out Active Muse Page (⌘-)",
     cmdZoomReset: "Reset Active Muse Zoom (⌘0)",
     settingsTitle: "Preferences & Updates",
     settingsLangTitle: "Interface Language",
-    settingsLangDesc: "Follows the system language by default; switch between Chinese, English, and Korean instantly.",
+    settingsLangDesc: "Follows the system language by default; switch between Chinese, English, Korean, and Japanese instantly.",
     settingsLangAuto: "Auto (System)",
     settingsThemeTitle: "Appearance Theme",
     settingsThemeDesc: "Follow system appearance or pin Light / Dark mode.",
@@ -204,14 +205,14 @@ const DICT = {
     cmdHandoff: "대화 맥락을 인계해 이어서 대화하기",
     cmdRelay: "모바일 릴레이(Muse Relay) 열기",
     cmdTheme: "라이트/다크 테마",
-    cmdLang: "화면 언어 전환 (중국어 / 영어 / 한국어)",
+    cmdLang: "화면 언어 전환 (중국어 / 영어 / 한국어 / 일본어)",
     cmdLock: "앱 잠금",
     cmdZoomIn: "현재 Muse 페이지 확대 (⌘+)",
     cmdZoomOut: "현재 Muse 페이지 축소 (⌘-)",
     cmdZoomReset: "Muse 페이지 확대/축소 초기화 (⌘0)",
     settingsTitle: "설정 및 업데이트",
     settingsLangTitle: "화면 언어",
-    settingsLangDesc: "기본적으로 시스템 언어를 따르며 중국어, 영어, 한국어 간 즉시 전환할 수 있습니다.",
+    settingsLangDesc: "기본적으로 시스템 언어를 따르며 중국어, 영어, 한국어, 일본어 간 즉시 전환할 수 있습니다.",
     settingsLangAuto: "시스템 따름",
     settingsThemeTitle: "테마",
     settingsThemeDesc: "시스템 설정을 따르거나 라이트 또는 다크 모드를 직접 지정합니다.",
@@ -244,6 +245,74 @@ const DICT = {
       "공유 라이브러리가 비어 있습니다. 「1. 현재 계정에 점검 프롬프트 전송」 후 Muse 답변이 오면 「2. 답변 읽고 등록」를 누르세요.",
     capDelete: "제거",
     capSyncedTag: "동기화됨",
+  },
+  "ja-JP": {
+    navAccounts: "ホーム",
+    navGroups: "グループ",
+    navSkills: "スキル・プラグイン",
+    addAccount: "アカウントを追加",
+    newGroup: "グループを作成",
+    newSkill: "スキルを作成",
+    installPlugin: "プラグインを追加",
+    backWorkspace: "ホームに戻る",
+    pendingApprovalCount: "確認待ち",
+    updating: "更新中",
+    updatePrefix: "更新",
+    miniModeTitle: "ミニ表示 (⌘M)",
+    miniExpand: "元の大きさに戻す",
+    tasksTitle: "予定タスク一覧",
+    tasksEmpty: "準備済みのアカウントに予定タスクが見つかりません。予定タスクのある Muse アカウントを開いてから、もう一度調べてください。",
+    tasksRefresh: "もう一度調べる",
+    tasksOpenAccount: "開く",
+    cmdPlaceholder: "操作・アカウント・指示を検索… (Esc で閉じる)",
+    cmdTitle: "コマンドパレット",
+    cmdEmpty: "一致する操作やアカウントがありません",
+    cmdSectionAccounts: "アカウント切り替え",
+    cmdSectionActions: "すぐ使う操作",
+    cmdSectionPrompts: "よく使う指示",
+    cmdMiniToggle: "ミニ表示に切り替え",
+    cmdTasksOpen: "予定タスク一覧を開く",
+    cmdBestQuota: "残量が一番多いアカウントに切り替え",
+    cmdHandoff: "会話の流れを引き継いで続ける",
+    cmdRelay: "スマホ連携（Muse Relay）を開く",
+    cmdTheme: "ライト / ダークの切り替え",
+    cmdLang: "表示言語の切り替え (中 / EN / 한 / 日)",
+    cmdLock: "今すぐロック",
+    cmdZoomIn: "Muse のページを拡大 (⌘+)",
+    cmdZoomOut: "Muse のページを縮小 (⌘-)",
+    cmdZoomReset: "Muse のページの倍率を戻す (⌘0)",
+    settingsTitle: "設定とアップデート",
+    settingsLangTitle: "表示言語",
+    settingsLangDesc: "標準ではPCの言語に従います。中国語・英語・韓国語・日本語をすぐに切り替えられます。",
+    settingsLangAuto: "PCに従う",
+    settingsThemeTitle: "テーマ",
+    settingsThemeDesc: "PCの設定に従うか、ライト / ダークを選びます。",
+    settingsThemeAuto: "PCに従う",
+    settingsThemeLight: "ライト",
+    settingsThemeDark: "ダーク",
+    settingsPinTitle: "PIN ロック",
+    settingsPinDesc: "4〜8桁の数字を決めると、席を離れるときにワンクリックで画面をロックできます。",
+    settingsPinSet: "PIN を設定",
+    settingsPinChange: "PIN を変更",
+    settingsPinClear: "ロックをオフにする",
+    settingsPinLockNow: "今すぐロック",
+    lockHeading: "Muse Switcher はロック中です",
+    lockSub: "PIN を入力してください",
+    lockPlaceholder: "PIN を入力…",
+    lockUnlock: "ロックを解除",
+    lockWrong: "PIN が違います。もう一度入力してください",
+    groupIsolateMem: "普段の記憶と分ける",
+    groupIsolateMemTip: "グループに送る文に「記憶に残さない」という注意を自動で付け、グループの討論が各アカウントの普段の記憶に混ざらないようにします",
+    capHubTitle: "アカウント間の機能同期（スキル & MCP）",
+    capHubDesc: "今の Muse アカウントにある自作スキルと MCP / 接続機能を調べて登録し、ほかのアカウントにまとめて同期します（鍵や認証情報は読み取りません）。",
+    capStepAudit: "1. 確認の指示を送る",
+    capStepRead: "2. 返事を読み取って登録",
+    capStepPaste: "JSON を貼り付け",
+    capBatchSync: "選んだアカウントに同期",
+    capSyncSelected: "同期先：",
+    capEmpty: "登録した機能はまだありません。「1. 確認の指示を送る」を押し、Muse の返事が終わったら「2. 返事を読み取って登録」を押してください。",
+    capDelete: "外す",
+    capSyncedTag: "同期済み",
   },
 } as const;
 
