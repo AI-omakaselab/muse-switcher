@@ -6176,7 +6176,7 @@ pub fn scan_scheduled_tasks_js(skip_refresh: bool) -> String {
     const PANEL_SCHED_RE = /(?:毎日|毎朝|毎晩|毎週|毎月|毎年|毎時|平日|(?:\d+\s*)(?:分|時間|日)(?:ごと|おき)|定期実行|次回|日時指定|スケジュール済み|予定|明日|明後日|今日|来週|来月|[月火水木金土日]曜|\d{{1,2}}月\d{{1,2}}日|(?:午前|午後)\s*\d{{1,2}}|\d{{1,2}}時|每天|每日|每周|每月|每小时|每隔|工作日|明天|下周|定时|预定|计划|下次|即将|cron|daily|weekly|monthly|hourly|every\s+|tomorrow|next\s+week|scheduled|recurring|upcoming|at\s+\d{{1,2}}:\d{{2}}|\d{{1,2}}:\d{{2}}\s*(?:AM|PM)?)/i;
     const SECTION_HEAD_RE = /(?:日時指定済みタスク|日時指定(?:の|された)?タスク|スケジュール(?:済み|された|設定済み)?(?:の)?タスク|定期タスク|予定(?:された)?タスク|今後のタスク|定时任务|预定任务|计划任务|即将执行|计划中|scheduled\s+tasks?|upcoming(?:\s+tasks?)?|automations?|routines?)/i;
     const STATUS_RE = /(?:有効|無効|実行中|一時停止|停止中|完了|実行待ち|已启用|运行中|启用|active|enabled|paused|已暂停|暂停|disabled|已完成|completed|待执行|upcoming|scheduled)/i;
-    const UI_CHROME_RE = /^(?:日時指定済みタスク(?:\s*\(?\d+\)?)?|スケジュール済み(?:の?タスク)?|予定(?:された)?タスク|定期タスク|すべて|更新|新規|追加|作成|編集|削除|すべて表示|もっと見る|展開|折りたたむ|閉じる|定时任务|预定任务|计划任务|即将执行|全部|刷新|新建|添加|创建|编辑|删除|查看全部|展开|收起|scheduled\s*tasks?|upcoming|all|new|add|create|edit|delete|refresh|view\s*all|more)$/i;
+    const UI_CHROME_RE = /^(?:日時指定済みタスク(?:\s*\(?\d+\)?\s*件?)?(?:を(?:すべて|全て)(?:見る|表示))?|(?:すべて|全て)(?:を)?見る|スケジュール済み(?:の?タスク)?|予定(?:された)?タスク|定期タスク|すべて|更新|新規|追加|作成|編集|削除|すべて表示|もっと見る|展開|折りたたむ|閉じる|定时任务|预定任务|计划任务|即将执行|全部|刷新|新建|添加|创建|编辑|删除|查看全部|展开|收起|scheduled\s*tasks?|upcoming|all|new|add|create|edit|delete|refresh|view\s*all|more)$/i;
 
     const pushTask = (title, schedule, status, nextRun, source) => {{
       const t = clean(title).slice(0, 90);

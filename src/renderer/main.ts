@@ -7318,6 +7318,11 @@ function renderModal(): string {
                     ${bi("暂未在已打开账号中检测到定时/预定任务。<br>如果该账号里建有定时任务，请在 Muse 侧栏点开一次「即将执行 / Scheduled Tasks」面板后再点「重新扫描」，之后会自动实时缓存同步。", "No scheduled tasks detected yet.<br>If this account has scheduled tasks, open Muse's Upcoming / Scheduled Tasks panel once and click Rescan — tasks will sync and cache automatically thereafter.")}
                   </div>`
             }
+            ${
+              rows && !modal.loading && resolvedUiLang() === "ja-JP"
+                ? `<div class="hint-text" style="margin-top:10px">Muse の横の一覧に見えている分だけを表示しています。残りは「開く」で Muse を開き、「日時指定済みタスクをすべて見る」から確認できます。</div>`
+                : ""
+            }
             ${coldBarHtml}
           </div>
           <div class="modal-foot">

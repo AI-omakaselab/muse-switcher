@@ -184,7 +184,7 @@ pub fn build_commander_stage_instruction(
         .join("\n");
       lfmt!(
         "你担任本轮「总指挥官（{commander_alias}）」，负责拆解任务并派活给以下专家成员：\n{roster}\n请输出清晰的任务拆解与分工方案，明确每位成员 @成员名 的子任务目标、关注边界与交付要求，篇幅精炼可执行。",
-        "あなたは今回の「指揮役（{commander_alias}）」です。作業を分けて、次のメンバーに割り当ててください：\n{roster}\n分担の案をわかりやすく書いてください。メンバーごとに @名前 を付けて、担当する作業の目的、範囲、提出してほしいものをはっきりさせ、すぐ動けるように短くまとめてください。"
+        "あなたは今回の「指揮役（{commander_alias}）」です。作業を分けて、次のメンバーに割り当ててください：\n{roster}\n分担の案をわかりやすく書いてください。メンバーごとに @名前 を付けて、担当する作業の目的、範囲、提出してほしいものをはっきりさせ、すぐ動けるように短くまとめてください。この段階で書くのは分担だけです。答えそのものや、ほかのメンバーの答えを代わりに書かないでください。"
       )
     }
     "execute" => {
@@ -317,7 +317,7 @@ pub fn build_group_member_prompt(
 
   // Members may default to another language for headings; ask for the question's language.
   if crate::ui_lang::ja() {
-    sys_parts.push("[回答の言語]\n見出しも含めて、「今回の質問」と同じ言語で書いてください。".into());
+    sys_parts.push("[回答の言語]\n見出しも含めて、「今回の質問」と同じ言語で書いてください。日本語で答えるときは、ふだん使う自然な日本語にし、「子任務」「交付要求」のような中国語の言い回しは使わないでください。".into());
   }
 
   let system_prompt = sys_parts.join("\n\n");
