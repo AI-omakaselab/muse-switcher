@@ -106,7 +106,7 @@ function renderTextBlock(block: string): string {
 /**
  * Safely renders Group Chat Markdown including fenced code blocks and pure-SVG Mermaid diagrams.
  */
-export function renderGroupRichMarkdown(raw: string, dark = false): string {
+export function renderGroupRichMarkdown(raw: string, dark = false, tr: (text: string) => string = (text) => text): string {
   const text = String(raw || "").replace(/\r\n?/g, "\n");
   if (!text.trim()) return "";
 
@@ -133,8 +133,8 @@ export function renderGroupRichMarkdown(raw: string, dark = false): string {
             <div class="gm-mermaid-head">
               <span class="gm-mermaid-tag">Mermaid · ${escHtml(res.kind)}</span>
               <div class="gm-mermaid-actions">
-                <button class="btn xs ghost" data-mermaid-toggle="1">源码</button>
-                <button class="btn xs ghost" data-mermaid-copy="${escHtml(b64Src)}">复制</button>
+                <button class="btn xs ghost" data-mermaid-toggle="1">${tr("源码")}</button>
+                <button class="btn xs ghost" data-mermaid-copy="${escHtml(b64Src)}">${tr("复制")}</button>
               </div>
             </div>
             <div class="gm-mermaid-svg">${res.svg}</div>
@@ -145,8 +145,8 @@ export function renderGroupRichMarkdown(raw: string, dark = false): string {
         segments.push(`
           <div class="gm-code-wrap">
             <div class="gm-code-head">
-              <span>mermaid${res.error ? ` · ${escHtml(res.error)}` : ""}</span>
-              <button class="btn xs ghost" data-copy-code="${escHtml(b64Src)}">复制</button>
+              <span>mermaid${res.error ? ` · ${escHtml(tr(res.error))}` : ""}</span>
+              <button class="btn xs ghost" data-copy-code="${escHtml(b64Src)}">${tr("复制")}</button>
             </div>
             <pre class="gm-code"><code>${escHtml(code)}</code></pre>
           </div>
@@ -158,7 +158,7 @@ export function renderGroupRichMarkdown(raw: string, dark = false): string {
         <div class="gm-code-wrap">
           <div class="gm-code-head">
             <span>${escHtml(lang || "code")}</span>
-            <button class="btn xs ghost" data-copy-code="${escHtml(b64Code)}">复制</button>
+            <button class="btn xs ghost" data-copy-code="${escHtml(b64Code)}">${tr("复制")}</button>
           </div>
           <pre class="gm-code"><code>${escHtml(code)}</code></pre>
         </div>

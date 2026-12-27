@@ -1,3 +1,5 @@
+#[macro_use]
+mod ui_lang;
 mod crypto_backup;
 mod group_engine;
 mod group_thread;
@@ -50,6 +52,26 @@ fn toggle_main_window(app: &AppHandle) {
   }
 }
 
+fn build_tray_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+  use ui_lang::l;
+  let show_item = MenuItemBuilder::with_id("tray_toggle", l("显示 / 隐藏 Muse Switcher", "Muse Switcher を表示／隠す")).build(app)?;
+  let upd_item = MenuItemBuilder::with_id("tray_update", l("检查更新…", "アップデートを確認…")).build(app)?;
+  let quit_item = MenuItemBuilder::with_id("tray_quit", l("退出 Muse Switcher", "Muse Switcher を終了")).build(app)?;
+  MenuBuilder::new(app)
+    .item(&show_item)
+    .item(&upd_item)
+    .separator()
+    .item(&quit_item)
+    .build()
+}
+
+/// Rebuilds the tray menu after the UI language changes.
+pub fn refresh_tray_menu(app: &AppHandle) {
+  if let (Some(tray), Ok(menu)) = (app.tray_by_id("muse-switcher-tray"), build_tray_menu(app)) {
+    let _ = tray.set_menu(Some(menu));
+  }
+}
+
 pub fn run() {
   if !acquire_single_instance_or_wake_existing() {
     return;
@@ -61,15 +83,7 @@ pub fn run() {
     .plugin(tauri_plugin_notification::init())
     .manage(Arc::clone(&mgr))
     .setup(move |app| {
-      let show_item = MenuItemBuilder::with_id("tray_toggle", "显示 / 隐藏 Muse Switcher").build(app)?;
-      let upd_item = MenuItemBuilder::with_id("tray_update", "检查更新…").build(app)?;
-      let quit_item = MenuItemBuilder::with_id("tray_quit", "退出 Muse Switcher").build(app)?;
-      let tray_menu = MenuBuilder::new(app)
-        .item(&show_item)
-        .item(&upd_item)
-        .separator()
-        .item(&quit_item)
-        .build()?;
+      let tray_menu = build_tray_menu(app.handle())?;
 
       let mgr_tray = Arc::clone(&mgr);
       let mut tray_builder = TrayIconBuilder::with_id("muse-switcher-tray")

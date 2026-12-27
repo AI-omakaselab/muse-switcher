@@ -51,6 +51,16 @@ export function isNavTabVisible(
  */
 const ACCOUNT_RESTRICTION_PATTERNS: Array<{ re: RegExp; reasonZh: string; reasonEn: string }> = [
   {
+    re: /(?:あなた|お客様)の(?:Meta|Muse)?\s*アカウントは.{0,10}(?:停止|制限|無効|ロック|凍結)(?:されました|されています|されている|になりました|になっています)/,
+    reasonZh: "检测到官方账号受限/停用提示",
+    reasonEn: "Account suspended/restricted notice detected",
+  },
+  {
+    re: /アカウントで(?:通常と異なる|不審な)(?:アクティビティ|操作|動き)が(?:検出|確認)|(?:Muse|Meta|アカウント).{0,20}続けるには、?本人確認が必要/,
+    reasonZh: "检测到官方安全验证/审核提示",
+    reasonEn: "Account security verification/review notice detected",
+  },
+  {
     re: /(?:your\s+)?account\s+(?:has\s+been|is|was)\s+(?:(?:temporarily|permanently)\s+)?(?:suspended|disabled|deactivated|restricted|locked|banned)/i,
     reasonZh: "检测到官方账号受限/停用提示",
     reasonEn: "Account suspended/restricted notice detected",

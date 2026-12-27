@@ -1,3 +1,4 @@
+import { installJapaneseUi, uiText } from "./i18n-ja";
 import {
   buildPairingShareUrl,
   clearConnection,
@@ -655,7 +656,7 @@ function buildGroupMessagesHtml(grp: MobileGroup | undefined): { html: string; f
       return `
         <div class="msg-row ${isUser ? "user" : "assistant"}">
           ${!isUser ? `<div class="msg-sender">${esc(m.senderName)} ${statusTag}</div>` : ""}
-          <div class="bubble">${renderMarkdownLite(m.content || m.error || (m.status === "pending" ? "等待响应…" : ""))}</div>
+          <div class="bubble">${renderMarkdownLite(m.content || (m.error ? uiText(m.error) : "") || (m.status === "pending" ? "等待响应…" : ""))}</div>
         </div>
       `;
     })
@@ -3059,6 +3060,7 @@ if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
   });
 }
 
+installJapaneseUi();
 const fromHash = consumeUrlPairing();
 const saved = fromHash || loadSavedConnection();
 if (saved) {

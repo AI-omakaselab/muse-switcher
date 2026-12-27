@@ -47,6 +47,8 @@ export interface MuseDesktopApi {
   ) => Promise<{ secondaryAccountId: string | null; ratio: number }>;
   setActiveMuseZoom: (deltaOrZero: number) => Promise<{ zoomPercent: number }>;
   freeBackgroundMemory: () => Promise<{ freed: number; warmCount: number }>;
+  setUiLanguage: (lang: string) => Promise<{ ok: boolean }>;
+  confirmDialog: (text: string) => Promise<boolean>;
   sendTestNotification: () => Promise<{ ok: boolean; error?: string }>;
   scanScheduledTasks: () => Promise<ScheduledTaskItem[]>;
   readActiveMuseLatestReply: () => Promise<{ ok: boolean; text: string; accountId?: string }>;
@@ -418,6 +420,8 @@ export function createNativeMuseApi(): MuseDesktopApi {
       invoke("setSplitView", secondaryAccountId ?? "", typeof ratio === "number" ? ratio : -1),
     setActiveMuseZoom: (deltaOrZero) => invoke("setActiveMuseZoom", Number(deltaOrZero)),
     freeBackgroundMemory: () => invoke("freeBackgroundMemory"),
+    setUiLanguage: (lang) => invoke("setUiLanguage", lang),
+    confirmDialog: (text) => invoke("confirmDialog", text),
     sendTestNotification: () => invoke("sendTestNotification"),
     scanScheduledTasks: () => invoke("scanScheduledTasks"),
     readActiveMuseLatestReply: () => invoke("readActiveMuseLatestReply"),

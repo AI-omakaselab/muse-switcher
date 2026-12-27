@@ -396,7 +396,7 @@ function langToggleButtonTitle(): string {
   if (cur === "zh-CN") return "Switch to English";
   if (cur === "en-US") return "한국어로 전환";
   if (cur === "ko-KR") return "日本語に切り替え";
-  return "切换为简体中文";
+  return cur === "ja-JP" ? "中国語（簡体字）に切り替え" : "切换为简体中文";
 }
 
 function saveSharedCapabilities(): void {
@@ -1033,6 +1033,47 @@ function esc(s: unknown): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+/** Shipped presets become user data once inserted, so they are localized before saving. */
+function localizePreset<T>(value: T): T {
+  if (resolvedUiLang() !== "ja-JP") return value;
+  const walk = (v: unknown): unknown => {
+    if (typeof v === "string") return hasJaTranslation(v) ? translateZhToJa(v) : v;
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === "object") {
+      return Object.fromEntries(Object.entries(v).map(([k, val]) => [k, walk(val)]));
+    }
+    return v;
+  };
+  return walk(value) as T;
+}
+
+function findScenarioTemplate(id: string | null | undefined) {
+  const tpl = GROUP_SCENARIO_TEMPLATES.find((t) => t.id === id);
+  return tpl && { ...tpl, roles: localizePreset(tpl.roles), sharedContext: localizePreset(tpl.sharedContext) };
+}
+
+/** Asks through a native dialog titled with the app name, in the current UI language. */
+let confirmOpen = false;
+
+async function askConfirm(text: string): Promise<boolean> {
+  // A repeated click while a dialog is open must not count as an answer.
+  if (confirmOpen) return new Promise<boolean>(() => undefined);
+  confirmOpen = true;
+  const message = translateZhForLang(text, resolvedUiLang());
+  try {
+    return await api.confirmDialog(message);
+  } catch {
+    return window.confirm(message);
+  } finally {
+    confirmOpen = false;
+  }
+}
+
+/** Lets native surfaces (tray menu, notifications, shipped presets) follow the UI language. */
+function syncNativeUiLanguage(): void {
+  void api.setUiLanguage(resolvedUiLang()).catch(() => undefined);
 }
 
 function showToast(text: string, isError = false): void {
@@ -1792,6 +1833,7 @@ function refreshPipelineUi(): void {
     if (isTypingInModal && listEl) {
       const sumEl = document.getElementById("pipe-summary-text");
       listEl.innerHTML = renderPipelineTaskListHtml();
+      applyLocaleDomPass(listEl as HTMLElement, resolvedUiLang());
       listEl.scrollTop = prevScroll;
       listEl.querySelectorAll<HTMLElement>("[data-pipe-open-account]").forEach((btn) => {
         btn.onclick = () => {
@@ -2371,7 +2413,7 @@ function renderTopBar(): string {
         const active = acc.id === snapshot?.activeAccountId;
         const avHtml = acc.avatarUrl
           ? `<img src="${esc(acc.avatarUrl)}" alt="" />`
-          : esc((acc.alias || "M").slice(0, 1).toUpperCase());
+          : esc(translateZhForLang(acc.alias || "M", resolvedUiLang()).slice(0, 1).toUpperCase());
         return `
           <button class="mini-acc-chip ${active ? "active" : ""}" data-mini-select-acc="${esc(acc.id)}" data-no-drag="1" title="${esc(acc.alias)}">
             <span class="mini-acc-av" style="${acc.avatarUrl ? "" : `background:${avatarGradientFor(acc.id)}`}">${avHtml}</span>
@@ -2498,7 +2540,7 @@ function renderTopBar(): string {
                 ? `<button type="button" class="tools-menu-item ${isSplitViewActive() ? "active" : ""}" id="btn-toggle-split-view">
                     <span class="tools-menu-ico">${ICO.columns}</span>
                     <span class="tools-menu-label">${bi("双号分屏对照", "Split View")}</span>
-                    <span class="tools-menu-hint">${modKeyLabel()}⇧\\</span>
+                    <span class="tools-menu-hint">${modKeyLabel()}${isWinPlatform() ? "Shift+" : "⇧"}\\</span>
                   </button>`
                 : ""
             }
@@ -2582,7 +2624,7 @@ function renderAccountCard(
   const expiry = formatRemainingExpiry(acc.cookieExpiresAtMs, acc.cookieSessionOnly);
   const uiLocaleForAcc = resolvedUiLang();
   const quotaHoverTip = buildQuotaHoverTooltip(acc, uiLocaleForAcc);
-  const initial = (acc.alias || "M").slice(0, 1).toUpperCase();
+  const initial = translateZhForLang(acc.alias || "M", resolvedUiLang()).slice(0, 1).toUpperCase();
   const grad = avatarGradientFor(acc.id || acc.alias);
 
   let quotaHtml = "";
@@ -2705,7 +2747,7 @@ function renderAccountCard(
               <span class="acc-name">${esc(acc.alias)}</span>
               ${warmPill}
               ${vidCdPill}
-              <span class="compact-expiry ${expiry.tone}">${esc(compactExpiry)}</span>
+              <span class="compact-expiry ${acc.authState === "logged_out" ? "danger" : expiry.tone}">${esc(compactExpiry)}</span>
               <span class="kbd">${formatAccountShortcutBadge(idx)}</span>
             </div>
             ${
@@ -3113,7 +3155,7 @@ function renderAccountsStage(): string {
           <div class="atelier-card">
             <div class="atelier-left">
               <div class="atelier-emblem">${BRAND_LOGO_SVG}</div>
-              <div class="atelier-kicker">MUSE SWITCHER · MACOS NATIVE</div>
+              <div class="atelier-kicker">MUSE SWITCHER · ${isWinPlatform() ? "WINDOWS NATIVE" : "MACOS NATIVE"}</div>
               <h2>在一个桌面里，<br/>并行驾驭多个 Muse</h2>
               <p>告别浏览器反复扫码与 Cookie 串号。为每个 Meta Muse 账号分配独立 WebKit 容器、独立代理与额度探测，同时支持多号群聊与 SKILL.md 扩展。</p>
               <div class="atelier-actions">
@@ -3171,7 +3213,7 @@ function renderAccountsStage(): string {
     .map((s) => `<option value="${esc(s.id)}">/${esc(s.slug)} · ${esc(s.name)}</option>`)
     .join("");
   const grad = avatarGradientFor(acc.id || acc.alias);
-  const initial = (acc.alias || "M").slice(0, 1).toUpperCase();
+  const initial = translateZhForLang(acc.alias || "M", resolvedUiLang()).slice(0, 1).toUpperCase();
   const hasMultipleAccounts = snapshot.accounts.length > 1;
   const planPct = acc.quotaDetail?.planUsedPercent ?? null;
   const isQuotaTight = planPct !== null && planPct >= 90;
@@ -3265,7 +3307,7 @@ function renderAccountsStage(): string {
         const secAcc = snapshot!.accounts.find((a) => a.id === splitSecondaryAccountId);
         if (!secAcc) return "";
         const secGrad = avatarGradientFor(secAcc.alias);
-        const secInitial = (secAcc.alias || "M").slice(0, 1).toUpperCase();
+        const secInitial = translateZhForLang(secAcc.alias || "M", resolvedUiLang()).slice(0, 1).toUpperCase();
         const pct = (Math.max(0.28, Math.min(0.72, splitRatio)) * 100).toFixed(2);
         const otherOptions = snapshot!.accounts
           .filter((a) => a.id !== acc.id)
@@ -3414,7 +3456,7 @@ function renderGroupStage(): string {
     const bodyHtml =
       msg.role === "assistant"
         ? msg.content
-          ? `<div class="msg-body rich" data-no-i18n="1">${renderGroupRichMarkdown(msg.content, darkNow)}</div>`
+          ? `<div class="msg-body rich" data-no-i18n="1">${renderGroupRichMarkdown(msg.content, darkNow, (text) => translateZhForLang(text, resolvedUiLang()))}</div>`
           : `<div class="msg-body">${esc(msg.status === "streaming" ? bi("正在等待回复…", "Waiting for reply…") : msg.status === "stopped" ? bi("已手动停止生成", "Generation stopped") : "")}</div>`
         : msg.content
           ? `<div class="msg-body" data-no-i18n="1">${esc(msg.content)}</div>`
@@ -3570,7 +3612,7 @@ function renderGroupStage(): string {
             g.messages.length > 0
               ? `<button class="btn sm ${groupCompareView ? "primary" : ""}" id="btn-group-compare-view" title="${bi("切换同轮多号并排对比视图", "Toggle side-by-side compare view")}">${bi(groupCompareView ? "列表视图" : "对比视图", groupCompareView ? "List View" : "Compare")}</button>
                  <button class="btn sm" id="btn-group-export-md" title="${bi("复制并导出完整群聊 Markdown", "Copy & export full chat as Markdown")}">${bi("导出 MD", "Export MD")}</button>
-                 <button class="btn sm" id="btn-group-share-img" title="${bi(`一键生成高清分享长图 (${modKeyLabel()}⇧S)`, `Export shareable long image (${modKeyLabel()}Shift+S)`)}">${ICO.share} ${bi("长图", "PNG")}</button>`
+                 <button class="btn sm" id="btn-group-share-img" title="${bi(`一键生成高清分享长图 (${modKeyLabel()}${isWinPlatform() ? "Shift+" : "⇧"}S)`, `Export shareable long image (${modKeyLabel()}Shift+S)`)}">${ICO.share} ${bi("长图", "PNG")}</button>`
               : ""
           }
           <button class="btn sm" id="btn-group-knowledge">${ICO.book} ${bi("知识与技能", "Knowledge")} (${g.sharedSkills.filter((s) => s.enabled).length})</button>
@@ -4193,7 +4235,7 @@ function openMuseCodeProviderModal(
     kind: "muse_code_provider",
     editingId: null,
     preset: p.preset,
-    name: p.defaultName,
+    name: localizePreset(p.defaultName),
     baseUrl: p.baseUrl,
     apiKey: "",
     model: p.defaultModel,
@@ -5635,7 +5677,7 @@ function renderSyncStage(): string {
                 ${
                   accounts.length >= 2
                     ? `
-                      <select id="rv-manual-source" class="input" style="width:180px">
+                      <select id="rv-manual-source" class="input" style="width:auto;min-width:180px;max-width:260px">
                         ${accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === relayVaultManualSourceId ? "selected" : ""}>${bi("从：", "From: ")}${esc(a.alias)}</option>`).join("")}
                       </select>
                       <button class="btn primary" id="btn-rv-trigger-handoff">${ICO.zap} ${bi("立即接力给下一棒", "Handoff Now")}</button>
@@ -6404,6 +6446,11 @@ function renderModal(): string {
               </div>
               <input type="checkbox" class="switch" id="set-auto-updates" ${snapshot.settings.autoCheckUpdates !== false ? "checked" : ""} />
             </div>
+            ${
+              resolvedUiLang() === "ja-JP" && upd?.hasUpdate
+                ? `<div class="hint-text">この日本語版は、公式版をもとに作ったものです。ここから更新すると公式版に置き換わり、日本語の表示がなくなることがあります。</div>`
+                : ""
+            }
             <div class="update-star-card">
               <div class="update-star-copy">
                 <strong>${ICO.github} ${bi("Muse Switcher 完全免费开源", "Muse Switcher is Free & Open Source")}</strong>
@@ -6701,7 +6748,7 @@ function renderModal(): string {
     ];
     const activeTplId = modal.templateId;
     const activeTpl = activeTplId
-      ? GROUP_SCENARIO_TEMPLATES.find((t) => t.id === activeTplId) || null
+      ? findScenarioTemplate(activeTplId) || null
       : null;
 
     return `
@@ -7216,7 +7263,7 @@ function renderModal(): string {
     const coldAccounts = snapshot.accounts.filter((a) => !warmSet.has(a.id) && a.id !== snapshot?.activeAccountId);
     const rows = modal.items
       .map((it) => {
-        const paused = /暂停|paused|disabled|inactive/i.test(it.status || "");
+        const paused = /暂停|一時停止|停止中|無効|paused|disabled|inactive/i.test(it.status || "");
         const statusCls = paused ? "pill" : "pill ok";
         const nextRunHtml = it.nextRun ? ` · ${bi("下次", "Next")} ${esc(it.nextRun)}` : "";
         return `
@@ -8151,6 +8198,7 @@ async function refreshGroupSharePreview(): Promise<void> {
   render();
   try {
     const result = await renderGroupShareCard({
+      lang: resolvedUiLang(),
       group: g,
       scope: reqSnapshot.scope,
       theme: reqSnapshot.theme,
@@ -8198,7 +8246,7 @@ function openNewSkillModal(): Promise<void> {
     name: "",
     slug: "",
     description: "",
-    category: "自定义",
+    category: localizePreset("自定义"),
     scope: "global",
     content: "",
   });
@@ -8214,7 +8262,7 @@ function bindGroupFeedEvents(): void {
   document.querySelectorAll<HTMLElement>("[data-apply-live-tpl]").forEach((el) => {
     el.onclick = () => {
       const g = getActiveGroup();
-      const tpl = GROUP_SCENARIO_TEMPLATES.find((t) => t.id === el.dataset.applyLiveTpl);
+      const tpl = findScenarioTemplate(el.dataset.applyLiveTpl);
       if (!g || !tpl) return;
       void runAction(async () => {
         await api.updateGroupWorkflow(g.id, tpl.workflowMode, 2);
@@ -8532,6 +8580,7 @@ function bindEvents(): void {
     const next = cycleLanguageMode();
     languagePref = next;
     saveLanguagePref(next);
+    syncNativeUiLanguage();
     render();
   });
 
@@ -8753,6 +8802,7 @@ function bindEvents(): void {
         } else if (act === "lang") {
           languagePref = cycleLanguageMode();
           saveLanguagePref(languagePref);
+          syncNativeUiLanguage();
           render();
         } else if (act === "lock") {
           lockAppNow();
@@ -9142,15 +9192,15 @@ function bindEvents(): void {
   });
 
   document.querySelectorAll<HTMLElement>("[data-clear-account]").forEach((el) => {
-    el.onclick = () => {
-      if (!confirm("确定清理该账号隔离容器内的所有登录态并重新登录？")) return;
+    el.onclick = async () => {
+      if (!(await askConfirm("确定清理该账号隔离容器内的所有登录态并重新登录？"))) return;
       void runAction(() => api.clearAccountSession(el.dataset.clearAccount!));
     };
   });
 
   document.querySelectorAll<HTMLElement>("[data-delete-account]").forEach((el) => {
-    el.onclick = () => {
-      if (!confirm("确定删除该账号及其隔离容器数据？")) return;
+    el.onclick = async () => {
+      if (!(await askConfirm("确定删除该账号及其隔离容器数据？"))) return;
       void runAction(() => api.deleteAccount(el.dataset.deleteAccount!));
     };
   });
@@ -9250,7 +9300,7 @@ function bindEvents(): void {
   document.getElementById("btn-empty-group")?.addEventListener("click", () => void openCreateGroupModal());
   document.querySelectorAll<HTMLElement>("[data-empty-tpl]").forEach((el) => {
     el.onclick = () => {
-      const tpl = GROUP_SCENARIO_TEMPLATES.find((t) => t.id === el.dataset.emptyTpl);
+      const tpl = findScenarioTemplate(el.dataset.emptyTpl);
       void openCreateGroupModal(tpl);
     };
   });
@@ -9263,7 +9313,7 @@ function bindEvents(): void {
   document.querySelectorAll<HTMLElement>("[data-apply-live-tpl]").forEach((el) => {
     el.onclick = () => {
       const g = getActiveGroup();
-      const tpl = GROUP_SCENARIO_TEMPLATES.find((t) => t.id === el.dataset.applyLiveTpl);
+      const tpl = findScenarioTemplate(el.dataset.applyLiveTpl);
       if (!g || !tpl) return;
       void runAction(async () => {
         await api.updateGroupWorkflow(g.id, tpl.workflowMode, g.maxRelayHops || 2);
@@ -9319,8 +9369,8 @@ function bindEvents(): void {
   });
 
   document.querySelectorAll<HTMLElement>("[data-delete-group]").forEach((el) => {
-    el.onclick = () => {
-      if (!confirm("确定删除该群聊？")) return;
+    el.onclick = async () => {
+      if (!(await askConfirm("确定删除该群聊？"))) return;
       const gid = el.dataset.deleteGroup!;
       groupDraftByGroup.delete(gid);
       if (snapshot?.activeGroupId === gid) groupSearchQuery = "";
@@ -9367,7 +9417,7 @@ function bindEvents(): void {
   document.getElementById("btn-group-export-md")?.addEventListener("click", () => {
     const g = getActiveGroup();
     if (!g) return;
-    const md = exportGroupChatToMarkdown(g, { redact: true });
+    const md = exportGroupChatToMarkdown(g, { redact: true, ja: resolvedUiLang() === "ja-JP" });
     const safeName = `${(g.name || "group-chat").replace(/[\\/:*?"<>|]+/g, "_").slice(0, 48)}.md`;
     void (async () => {
       let copied = false;
@@ -9399,7 +9449,7 @@ function bindEvents(): void {
     })();
   });
 
-  document.getElementById("btn-group-compact")?.addEventListener("click", () => {
+  document.getElementById("btn-group-compact")?.addEventListener("click", async () => {
     const g = getActiveGroup();
     if (!g || g.messages.length < 2) return;
     if (compactingGroupIds.has(g.id)) return;
@@ -9410,12 +9460,14 @@ function bindEvents(): void {
       showToast(bi("请等待当前生成完成或先停止后再压缩历史", "Wait for generation to finish or stop first before compacting"), true);
       return;
     }
-    const summary = buildCompactHistorySummary(g.messages);
+    const summary = buildCompactHistorySummary(g.messages).replace(/^【[^\n】]*】/, (header) =>
+      translateZhForLang(header, resolvedUiLang())
+    );
     if (!summary) {
       showToast(bi("当前暂无可压缩的有效回复", "No completed replies to compact"), true);
       return;
     }
-    const ok = window.confirm(
+    const ok = await askConfirm(
       bi(
         `将把当前 ${g.messages.length} 条历史压缩为摘要写入「共享上下文」，并清空当前消息流以保持轻快。是否继续？`,
         `Compact ${g.messages.length} messages into Shared Context and clear the feed to keep the room fast?`
@@ -9583,10 +9635,10 @@ function bindEvents(): void {
     });
   });
 
-  document.getElementById("btn-group-new-topic")?.addEventListener("click", () => {
+  document.getElementById("btn-group-new-topic")?.addEventListener("click", async () => {
     const g = getActiveGroup();
     if (!g) return;
-    const keep = confirm("开启新话题：点击「确定」保留共享上下文，点击「取消」同时清空共享上下文。");
+    const keep = await askConfirm("开启新话题：点击「确定」保留共享上下文，点击「取消」同时清空共享上下文。");
     bumpGroupAttachmentEpoch(g.id);
     groupAttachmentsByGroup.delete(g.id);
     groupQuoteByGroup.delete(g.id);
@@ -9890,7 +9942,7 @@ function bindEvents(): void {
     el.onclick = () => {
       const preset = BUILTIN_SKILL_PRESETS[Number(el.dataset.addPresetSkill)];
       if (!preset) return;
-      void runAction(() => api.upsertSkill(preset), `已添加预设技能「${preset.name}」`);
+      void runAction(() => api.upsertSkill(localizePreset(preset)), `已添加预设技能「${localizePreset(preset.name)}」`);
     };
   });
 
@@ -9945,8 +9997,8 @@ function bindEvents(): void {
   });
 
   document.querySelectorAll<HTMLElement>("[data-delete-skill]").forEach((el) => {
-    el.onclick = () => {
-      if (!confirm("确定删除该 Skill？")) return;
+    el.onclick = async () => {
+      if (!(await askConfirm("确定删除该 Skill？"))) return;
       void runAction(() => api.deleteSkill(el.dataset.deleteSkill!));
     };
   });
@@ -9981,8 +10033,8 @@ function bindEvents(): void {
   });
 
   document.querySelectorAll<HTMLElement>("[data-delete-plugin]").forEach((el) => {
-    el.onclick = () => {
-      if (!confirm("确定卸载该自定义插件及其附带技能？")) return;
+    el.onclick = async () => {
+      if (!(await askConfirm("确定卸载该自定义插件及其附带技能？"))) return;
       void runAction(() => api.deletePlugin(el.dataset.deletePlugin!));
     };
   });
@@ -10462,6 +10514,7 @@ function bindEvents(): void {
     const next = (e.target as HTMLSelectElement).value as LanguageMode;
     languagePref = next;
     saveLanguagePref(next);
+    syncNativeUiLanguage();
     render();
   });
   document.getElementById("set-theme")?.addEventListener("change", (e) => {
@@ -11044,8 +11097,8 @@ function bindEvents(): void {
         showToast("已复制公网加密配对链接");
       }
     });
-    document.getElementById("btn-reset-relay-secrets")?.addEventListener("click", () => {
-      if (!confirm("确定要重置配对密钥吗？旧二维码与已配对的手机将立即断开，需要重新扫码。")) return;
+    document.getElementById("btn-reset-relay-secrets")?.addEventListener("click", async () => {
+      if (!(await askConfirm("确定要重置配对密钥吗？旧二维码与已配对的手机将立即断开，需要重新扫码。"))) return;
       void runAction(() => api.resetRelaySecrets());
     });
   }
@@ -11173,7 +11226,7 @@ function bindEvents(): void {
       });
     });
 
-    document.getElementById("btn-submit-account")?.addEventListener("click", () => {
+    document.getElementById("btn-submit-account")?.addEventListener("click", async () => {
       const alias = (document.getElementById("m-acc-alias") as HTMLInputElement)?.value || "";
       const emailEl = document.getElementById("m-acc-email") as HTMLInputElement | null;
       const email = emailEl ? emailEl.value.trim() : undefined;
@@ -11233,7 +11286,7 @@ function bindEvents(): void {
           const detailZh = partsZh.join("；");
           const detailEn = partsEn.join("; ");
           if (alertMode === "strict") {
-            const okShare = confirm(
+            const okShare = await askConfirm(
               bi(
                 `${detailZh}。多号同出口可能增加风控风险，确定继续保存吗？`,
                 `${detailEn}. Sharing an exit may increase risk. Save anyway?`
@@ -11469,7 +11522,7 @@ function bindEvents(): void {
     });
     document.querySelectorAll<HTMLElement>("[data-modal-tpl]").forEach((el) => {
       el.onclick = () => {
-        const tpl = GROUP_SCENARIO_TEMPLATES.find((t) => t.id === el.dataset.modalTpl);
+        const tpl = findScenarioTemplate(el.dataset.modalTpl);
         if (!tpl) return;
         syncNameDraft();
         m.members = syncOrderedMembers();
@@ -11497,7 +11550,7 @@ function bindEvents(): void {
       const name = (document.getElementById("m-grp-name") as HTMLInputElement)?.value || "";
       const members = syncOrderedMembers();
       const tpl = m.templateId
-        ? GROUP_SCENARIO_TEMPLATES.find((t) => t.id === m.templateId) || null
+        ? findScenarioTemplate(m.templateId) || null
         : null;
       const customRoles = members
         .map((member) => ({
@@ -11747,7 +11800,7 @@ function bindEvents(): void {
   if (modal?.kind === "plugin_install") {
     const m = modal;
     document.getElementById("btn-fill-sample-plugin")?.addEventListener("click", () => {
-      m.rawJson = SAMPLE_CUSTOM_PLUGIN_MANIFEST;
+      m.rawJson = JSON.stringify(localizePreset(JSON.parse(SAMPLE_CUSTOM_PLUGIN_MANIFEST)), null, 2);
       render();
     });
     document.getElementById("btn-submit-plugin")?.addEventListener("click", () => {
@@ -11956,7 +12009,7 @@ function bindEvents(): void {
         showToast(bi("请先在工作台选中一个 Muse 账号", "Select a Muse account first"), true);
         return;
       }
-      const promptText = buildLocalBridgeSystemPrompt(currentLb(), resolvedUiLang() !== "zh-CN");
+      const promptText = buildLocalBridgeSystemPrompt(currentLb(), resolvedUiLang());
       void (async () => {
         await runAction(() => api.setSection("accounts"));
         const res = await api.injectTextToAccount(activeId, promptText, true);
@@ -12075,8 +12128,8 @@ function bindEvents(): void {
       navigator.clipboard?.writeText(JSON.stringify(summary, null, 2)).catch(() => {});
       showToast(bi("已复制当前范围的 JSON 用量数据到剪贴板", "Copied usage JSON to clipboard"));
     });
-    document.getElementById("btn-usage-reset")?.addEventListener("click", () => {
-      if (!confirm(bi("确认清空全部本地用量统计记录吗？此操作不可撤销。", "Reset all local usage analytics? This cannot be undone."))) {
+    document.getElementById("btn-usage-reset")?.addEventListener("click", async () => {
+      if (!(await askConfirm(bi("确认清空全部本地用量统计记录吗？此操作不可撤销。", "Reset all local usage analytics? This cannot be undone.")))) {
         return;
       }
       void runAction(() => api.resetUsageStats("all"));
@@ -12108,7 +12161,7 @@ function bindEvents(): void {
         if (!p) return;
         m.preset = p.preset;
         if (!m.editingId) {
-          m.name = p.defaultName;
+          m.name = localizePreset(p.defaultName);
           m.baseUrl = p.baseUrl;
           m.model = p.defaultModel;
         } else {
@@ -12342,7 +12395,7 @@ function patchUpdateProgressInPlace(next: ManagerSnapshot): boolean {
     el.textContent = `${pct}%`;
   });
   document.querySelectorAll<HTMLElement>("[data-upd-progress-msg]").forEach((el) => {
-    el.textContent = nextUpd.message || "正在自动更新…";
+    el.textContent = translateZhForLang(nextUpd.message || "正在自动更新…", resolvedUiLang());
   });
   const updatingLabel = bi("更新中", "Updating");
   const topPill = document.getElementById("btn-open-update-modal");
@@ -12367,7 +12420,7 @@ function patchDownloadProgressInPlace(next: ManagerSnapshot): boolean {
   const summary = summarizeDownloads(nextDls);
   const metaEl = document.querySelector<HTMLElement>("[data-dl-pill-meta]");
   const barEl = document.querySelector<HTMLElement>("[data-dl-pill-bar]");
-  if (metaEl) metaEl.textContent = summary.metaText;
+  if (metaEl) metaEl.textContent = translateZhForLang(summary.metaText, resolvedUiLang());
   if (barEl) {
     barEl.classList.toggle("indeterminate", !summary.hasKnownTotal);
     barEl.style.width = `${summary.hasKnownTotal ? summary.pct.toFixed(1) : "38"}%`;
@@ -12382,7 +12435,7 @@ function patchDownloadProgressInPlace(next: ManagerSnapshot): boolean {
     if (itemMeta) {
       itemMeta.textContent = hasTot
         ? `${formatDownloadSize(d.receivedBytes)} / ${formatDownloadSize(d.totalBytes)} (${pct}%)`
-        : `${formatDownloadSize(d.receivedBytes)} · 下载中…`;
+        : `${formatDownloadSize(d.receivedBytes)} · ${translateZhForLang("下载中…", resolvedUiLang())}`;
     }
     const itemBar = document.querySelector<HTMLElement>(`[data-dl-item-bar="${safeDlId}"]`);
     if (itemBar) {
@@ -12483,6 +12536,7 @@ async function init(): Promise<void> {
   ensureVisibleSection(snapshot);
   document.documentElement.dataset.platform = snapshot.platform || "darwin";
   render();
+  syncNativeUiLanguage();
   maybeAutoPromptUpdate(snapshot);
   try {
     const seen = localStorage.getItem("muse_whats_new_seen_version");

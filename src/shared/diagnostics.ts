@@ -319,6 +319,7 @@ function localizeQuotaFieldJa(raw: string): string {
     "额外的使用额度": "追加枠", "额外额度": "追加枠", "周限额": "週の上限",
     "weekly": "週の上限", "weekly quota": "週の上限", "base quota": "基本枠", "free": "無料", "basic": "基本",
     "pro": "Pro", "team": "チーム", "top-up": "追加枠", "extra quota": "追加枠",
+    "正在同步额度…": "更新中…", "正在同步额度": "更新中…",
   };
   const source = raw.trim();
   const key = source.toLowerCase();

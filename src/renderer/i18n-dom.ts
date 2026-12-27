@@ -661,8 +661,37 @@ export function translateZhToKo(raw: string): string {
   return translateZhWithTables(raw, EXACT_PHRASES_KO, REGEX_RULES_KO, localizeEmbeddedUnitsKo, false);
 }
 
+/** Fixed fragments that get interpolated into longer sentences. */
+const NESTED_JA: Array<[string, string]> = [
+  ["待登录账号", "未ログインのアカウント"],
+  ["未知错误", "原因不明のエラー"],
+  ["已隐藏邮箱与密钥", "メールと鍵は隠しています"],
+  ["未脱敏", "メールなどを隠していません"],
+  ["检测到官方账号受限/停用提示", "Muse からアカウントの制限・停止の表示が出ています"],
+  ["检测到官方账号受限提示", "Muse からアカウントの制限の表示が出ています"],
+  ["检测到 Muse 访问受限提示", "Muse を使えないという表示が出ています"],
+  ["检测到官方安全验证/审核提示", "Muse から安全確認・審査の表示が出ています"],
+  ["检测到官方安全验证提示", "Muse から安全確認の表示が出ています"],
+];
+
+const LEAD_MARK_RE = /^((?:[✅❌💡⚠✓✕★☆•↳⏳🔒]\uFE0F?|\d+[.)])\s*)(\S[\s\S]*)$/u;
+const JOINER_RE = /( · |；|(?<=。)(?=\S))/;
+
 export function translateZhToJa(raw: string): string {
-  return translateZhWithTables(raw, EXACT_PHRASES_JA, REGEX_RULES_JA, localizeEmbeddedUnitsJa, false);
+  let out = translateZhWithTables(raw, EXACT_PHRASES_JA, REGEX_RULES_JA, localizeEmbeddedUnitsJa, false);
+  if (out === raw && raw && /[\u4e00-\u9fff]/.test(raw) && !hasJaTranslation(raw)) {
+    const lead = raw.trim().match(LEAD_MARK_RE);
+    if (lead && hasJaTranslation(lead[2])) return raw.replace(lead[2], () => translateZhToJa(lead[2]));
+    // "A · B" and "A；B" labels: translate the parts when every one of them is known.
+    const parts = raw.split(JOINER_RE).filter((part) => part !== undefined);
+    if (parts.length > 1 && parts.every((part) => part.trim() === "；" || hasJaTranslation(part))) {
+      out = parts.map((part) => (part === "；" ? "。" : translateZhToJa(part))).join("");
+    }
+  }
+  if (/[\u4e00-\u9fff]/.test(out)) {
+    for (const [zh, ja] of NESTED_JA) if (out.includes(zh)) out = out.split(zh).join(ja);
+  }
+  return out;
 }
 
 /** Japanese output may legitimately equal the Chinese source (e.g. 管理), so check the tables directly. */

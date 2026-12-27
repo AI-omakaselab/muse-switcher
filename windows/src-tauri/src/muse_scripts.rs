@@ -140,7 +140,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
       const BAD_EMAIL_RE = /^(?:support|privacy|help|legal|press|noreply|no-reply|info|security|contact|abuse|feedback|sales|terms|hello|team|admin|postmaster|notifications)@/i;
       const EMAIL_RE = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
       const PROVIDER_EMAIL_RE = /@(?:[a-z0-9-]+\.)?(?:muse\.ai|meta\.com|facebook\.com)$/i;
-      const BAD_NAME_RE = /^(?:Meta|Muse|Button|Settings|Profile|Account|User|Avatar|Loading|Unknown|Hatch|Home|Chat|New Chat|Log in|Sign up|待登录账号|已登录账号|通用|设置)$/i;
+      const BAD_NAME_RE = /^(?:Meta|Muse|Button|Settings|Profile|Account|User|Avatar|Loading|Unknown|Hatch|Home|Chat|New Chat|Log in|Sign up|待登录账号|已登录账号|通用|设置|設定|ホーム|チャット|新しいチャット|プロフィール|アカウント|ログイン|読み込み中)$/i;
       const isGoodEmail = (s) => typeof s === 'string' && EMAIL_RE.test(s.trim().toLowerCase()) && !BAD_EMAIL_RE.test(s.trim().toLowerCase()) && !s.toLowerCase().endsWith('@example.com') && !s.toLowerCase().endsWith('@sentry.io');
       const recordApiEmail = (raw) => {
         if (!isGoodEmail(raw)) return;
@@ -915,18 +915,18 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
         }
 
         // Auto-approve watcher (v2.3: audited MutationObserver + React PointerEvent click + strict modal safety + Muse Network privacy guard + zh-TW parity)
-        const ACCOUNT_SAFETY_RE = /注销|註銷|退出登录|退出登入|登出|退出账户|退出帳戶|确认退出|確認登出|支付|付款|购买|購買|订阅|訂閱|充值|儲值|转账|轉帳|更改邮箱|更改信箱|停用|封禁|删除账号|刪除帳號|永久删除|永久刪除|额度恢复后自动生成|額度恢復後自動產生|logout|log out|sign out|payment|purchase|billing|checkout|subscribe|charge|transfer|deactivate|delete\s+account|auto[- ]?generate\s+when|schedule\s+when\s+quota/i;
-        const NETWORK_PRIVACY_RE = /muse\s*network|connect\s+(?:your\s+)?muse\s+with|accept\s+(?:network\s+)?invite|share\s+(?:with|to)\s+(?:friends?|contacts?|others?|family|colleagues?)|send\s+(?:your\s+)?(?:calendar|schedule|personal|private)\s+(?:info|data|details)|external\s+contact|网络邀请|網路邀請|好友邀请|好友邀請|对外共享|對外共享|对外发送|對外發送|外部联系人|外部聯絡人|共享给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|发送给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|傳送給.{0,12}(?:好友|聯絡人|同事|家人|對方)/i;
-        const DESTRUCTIVE_BTN_RE = /删除|刪除|移除|清空|清除|重置|重設|销毁|銷毀|格式化|注销|註銷|退出|登出|支付|付款|购买|購買|断开|中斷|斷開|撤销|撤銷|delete|remove|clear|reset|destroy|drop|erase|wipe|format|logout|sign out|pay|purchase|disconnect|revoke/i;
-        const MODAL_DESTRUCTIVE_RE = /删除|刪除|移除|清空|清除|重置|重設|断开|中斷|斷開|撤销|撤銷|销毁|銷毀|格式化|delete|remove|clear\s+(?:all|chat|history|data)|reset|disconnect|revoke|destroy|erase|wipe/i;
-        const DESTRUCTIVE_CMD_RE = /\brm\s+-[a-z]*r[a-z]*f|\bdrop\s+(?:table|database)\b|\btruncate\s+table\b|\bmkfs\b|\bformat\s+[a-z]:|清空全部|永久删除|永久刪除|删除所有|刪除所有|重置密码|重設密碼|修改密码|修改密碼/i;
-        const PROMPT_RE = /授权|授權|审批|審批|核可|权限|權限|批准|请求允许|請求允許|請求核可|请求执行|請求執行|需要你的允许|需要您的允许|需要你的允許|需要您的允許|需要你的核可|需要您的核可|需要确认|需要確認|等待确认|等待確認|等待核可|待确认|待確認|待批准|待核可|是否(?:允许|允許|批准|核可|授权|授權|同意|运行|運行|执行|執行)|要允许|要允許|要核可|允许\s*muse|允許\s*muse|核可\s*muse|(?:允许|允許|核可).{0,24}(?:打开|開啟|连接|連線|連結|访问|存取|造訪|执行|執行|运行|運行|读取|讀取|写入|寫入|调用|呼叫|发送|發送|傳送|创建|建立|修改|使用)|直接连接|直接連線|始终允许|始終允許|总是允许|總是允許|一律允許|全部允许|全部允許|运行命令|運行指令|执行命令|執行命令|執行指令|调用工具|呼叫工具|你的助手想要|你的助理想要|助手想要|助理想要|访问网站|存取網站|造訪網站|打开网站|開啟網站|访问该网站|允許存取|允许访问|浏览网页|瀏覽網頁|approve|approval|authorize|permission|(?:muse|assistant|agent)\s+(?:wants|would like)\s+to|needs approval|waiting for (?:your )?(?:approval|confirmation)|confirm\s+(?:tool|command|action|execution|permission|access)|allow\s+muse|allow\s+.{0,32}\bto\b|direct\s+connection|always\s+allow|access\s+(?:this\s+)?(?:website|site|url|page)|visit\s+(?:this\s+)?(?:website|site|url)|run\s+(?:command|tool|script)|execute\s+(?:command|tool)|tool\s+(?:call|permission|approval)|grant\s+access/i;
-        const SINGLE_APPROVE_BTN_RE = /^(?:(?:允许|允許)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,14}|本次(?:允许|允許|核可)|仅允许一次|僅允許一次|(?:允许|允許)一次|(?:允许|允許)(?:访问|存取|造訪)|允许本次访问|允許本次存取|(?:允许|允許)此网站|(?:允许|允許)此網站|(?:允许|允許)(?:运行|運行|执行|執行)|(?:批准|核可)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,12}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|运行|運行|执行|執行|接受|allow(?!\s+always)(?:\s+(?:once|this\s+time|access|this\s+site|command|tool))?|approve(?:\s+once)?|authorize|grant|accept(?:\s+once)?|run(?:\s+(?:once|command|tool))?)$/i;
-        const ALWAYS_APPROVE_BTN_RE = /^(?:(?:总是|總是|始终|始終|永久|永遠|一直|全部|一律)(?:允许|允許|批准|核可|同意|接受)[^，。！？]{0,14}|(?:允许|允許|批准|核可)[^，。！？]{0,8}(?:始终|始終|总是|總是|全部)[^，。！？]{0,10}|always\s+(?:allow|approve|permit|trust|run|accept)(?:\s+[\w\s'-]{1,24})?|(?:allow|approve)\s+(?:always|all)(?:\s+[\w\s'-]{1,24})?)$/i;
-        const APPROVE_BTN_RE = /^(?:(?:允许|允許|本次允许|本次允許|本次核可|仅允许一次|僅允許一次|允许一次|允許一次|允许访问|允許存取|允许此网站|允許此網站|允许运行|允許運行|允许执行|允許執行|始终允许|始終允許|总是允许|總是允許|全部允许|全部允許|永久允许|永久允許|永遠允許|一直允许|一直允許|一律允许|一律允許|批准|核可|始终批准|始終核可|總是核可|确认|確認|接受|运行|運行|执行|執行)[^，。！？]{0,18}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|(?:allow|always\s+allow|allow\s+all|approve|always\s+approve|always\s+permit|always\s+trust|always\s+run|always\s+accept|authorize|grant|accept|confirm|run)(?:\s+[\w\s'-]{1,28})?)$/i;
-        const WEAK_APPROVE_BTN_RE = /^(?:确认|確認|运行|運行|执行|執行|接受|confirm|run|accept)$/i;
-        const STRONG_REJECT_BTN_RE = /^(?:(?:拒绝|拒絕|不允许|不允許|不批准|不核可|不同意)[^，。！？]{0,12}|(?:deny|decline|reject|don't allow|do not allow))$/i;
-        const REJECT_BTN_RE = /^(?:(?:拒绝|拒絕|不允许|不允許|不批准|不核可|不同意|跳过|略過)[^，。！？]{0,12}|取消|暂不|暫不|以后再说|以後再說|(?:deny|decline|reject|don't allow|do not allow|skip|dismiss|block)|cancel|never)$/i;
+        const ACCOUNT_SAFETY_RE = /買(?:う|い|っ|お)|予約(?:する|し|を(?:確定|変更|入れ|取))|を(?:予約|キャンセル)|申し?込|契約|寄付|寄附|売却|パスワード.{0,6}変え|空にす|空にし|(?:メール|メッセージ|DM|SMS)を?(?:送|返信)|解約|注文(?!履歴)|お金|口座|(?:料金|代金|カード).{0,6}払|払い(?:ます|込)|払う|払って|定期購入|課金|アカウント.{0,8}(?:停止|無効)|パスワード.{0,6}(?:変更|リセット|再設定)|ログアウト|サインアウト|支払|決済|購入|購読|サブスクリプション|課金|チャージ|送金|振込|振り込|メールアドレス.{0,4}変更|利用停止|退会|アカウント.{0,8}削除|完全に削除|注销|註銷|退出登录|退出登入|登出|退出账户|退出帳戶|确认退出|確認登出|支付|付款|购买|購買|订阅|訂閱|充值|儲值|转账|轉帳|更改邮箱|更改信箱|停用|封禁|删除账号|刪除帳號|永久删除|永久刪除|额度恢复后自动生成|額度恢復後自動產生|logout|log out|sign out|payment|purchase|billing|checkout|subscribe|charge|transfer|deactivate|delete\s+account|auto[- ]?generate\s+when|schedule\s+when\s+quota/i;
+        const NETWORK_PRIVACY_RE = /招待.{0,8}(?:承認|受け入れ|受ける|参加)|(?:個人情報|連絡先|予定|位置情報).{0,10}(?:共有|送)|(?:友だち|友達|家族|同僚|相手|連絡先|参加者|(?:ほか|他)の(?:人|方|ユーザー|参加者)|(?:さん|様)(?:に|へ|と)).{0,14}(?:共有|送信|送る|送り|送ろう|送っ|伝え|シェア)|(?:投稿|公開)(?:する|し(?!て(?:いる|います))|を)|ネットワーク.{0,6}招待|友だち.{0,4}招待|友達.{0,4}招待|外部.{0,8}(?:共有|送信|連絡先)|(?:友だち|友達|連絡先|家族|同僚|相手|ほかの人|他の人|他のユーザー).{0,12}(?:共有|送信)|muse\s*network|connect\s+(?:your\s+)?muse\s+with|accept\s+(?:network\s+)?invite|share\s+(?:with|to)\s+(?:friends?|contacts?|others?|family|colleagues?)|send\s+(?:your\s+)?(?:calendar|schedule|personal|private)\s+(?:info|data|details)|external\s+contact|网络邀请|網路邀請|好友邀请|好友邀請|对外共享|對外共享|对外发送|對外發送|外部联系人|外部聯絡人|共享给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|发送给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|傳送給.{0,12}(?:好友|聯絡人|同事|家人|對方)/i;
+        const DESTRUCTIVE_BTN_RE = /消す|消し|消そう|消え|除去|ゴミ箱|ごみ箱|アンインストール|上書き|取消(?:す|し|さ|せ|そ)|取り除|削除|消去|クリア|リセット|初期化|破棄|取り消|切断|解除|フォーマット|ログアウト|サインアウト|支払|購入|删除|刪除|移除|清空|清除|重置|重設|销毁|銷毀|格式化|注销|註銷|退出|登出|支付|付款|购买|購買|断开|中斷|斷開|撤销|撤銷|delete|remove|clear|reset|destroy|drop|erase|wipe|format|logout|sign out|pay|purchase|disconnect|revoke/i;
+        const MODAL_DESTRUCTIVE_RE = /消す|消し|消そう|消え|除去|ゴミ箱|ごみ箱|アンインストール|上書き|取消(?:す|し|さ|せ|そ)|取り除|削除|消去|クリア|リセット|初期化|破棄|取り消|切断|解除|删除|刪除|移除|清空|清除|重置|重設|断开|中斷|斷開|撤销|撤銷|销毁|銷毀|格式化|delete|remove|clear\s+(?:all|chat|history|data)|reset|disconnect|revoke|destroy|erase|wipe/i;
+        const DESTRUCTIVE_CMD_RE = /消す|消し|消そう|消え|除去|ゴミ箱|ごみ箱|アンインストール|上書き|取消(?:す|し|さ|せ|そ)|取り除|(?:すべて|全て|全部).{0,6}(?:削除|消去)|完全に削除|パスワード.{0,4}(?:変更|リセット|再設定)|\brm\s+-[a-z]*r[a-z]*f|\bdrop\s+(?:table|database)\b|\btruncate\s+table\b|\bmkfs\b|\bformat\s+[a-z]:|清空全部|永久删除|永久刪除|删除所有|刪除所有|重置密码|重設密碼|修改密码|修改密碼/i;
+        const PROMPT_RE = /許可|承認|権限|確認が必要|確認待ち|実行しますか|アクセスしますか|(?:アシスタント|Muse)\s*が.{0,40}(?:しようとして|求めて|必要として)|授权|授權|审批|審批|核可|权限|權限|批准|请求允许|請求允許|請求核可|请求执行|請求執行|需要你的允许|需要您的允许|需要你的允許|需要您的允許|需要你的核可|需要您的核可|需要确认|需要確認|等待确认|等待確認|等待核可|待确认|待確認|待批准|待核可|是否(?:允许|允許|批准|核可|授权|授權|同意|运行|運行|执行|執行)|要允许|要允許|要核可|允许\s*muse|允許\s*muse|核可\s*muse|(?:允许|允許|核可).{0,24}(?:打开|開啟|连接|連線|連結|访问|存取|造訪|执行|執行|运行|運行|读取|讀取|写入|寫入|调用|呼叫|发送|發送|傳送|创建|建立|修改|使用)|直接连接|直接連線|始终允许|始終允許|总是允许|總是允許|一律允許|全部允许|全部允許|运行命令|運行指令|执行命令|執行命令|執行指令|调用工具|呼叫工具|你的助手想要|你的助理想要|助手想要|助理想要|访问网站|存取網站|造訪網站|打开网站|開啟網站|访问该网站|允許存取|允许访问|浏览网页|瀏覽網頁|approve|approval|authorize|permission|(?:muse|assistant|agent)\s+(?:wants|would like)\s+to|needs approval|waiting for (?:your )?(?:approval|confirmation)|confirm\s+(?:tool|command|action|execution|permission|access)|allow\s+muse|allow\s+.{0,32}\bto\b|direct\s+connection|always\s+allow|access\s+(?:this\s+)?(?:website|site|url|page)|visit\s+(?:this\s+)?(?:website|site|url)|run\s+(?:command|tool|script)|execute\s+(?:command|tool)|tool\s+(?:call|permission|approval)|grant\s+access/i;
+        const SINGLE_APPROVE_BTN_RE = /^(?:(?:今回|一度|[1１]\s?回)(?:だけ|のみ|は)?(?:許可|承認)(?:する)?|(?:許可|承認)(?:する)?|(?:アクセス|実行|このサイト|このサイトへのアクセス)を許可(?:する)?|同意(?:する|して続行(?:する)?)?|実行(?:する)?|受け入れる|(?:允许|允許)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,14}|本次(?:允许|允許|核可)|仅允许一次|僅允許一次|(?:允许|允許)一次|(?:允许|允許)(?:访问|存取|造訪)|允许本次访问|允許本次存取|(?:允许|允許)此网站|(?:允许|允許)此網站|(?:允许|允許)(?:运行|運行|执行|執行)|(?:批准|核可)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,12}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|运行|運行|执行|執行|接受|allow(?!\s+always)(?:\s+(?:once|this\s+time|access|this\s+site|command|tool))?|approve(?:\s+once)?|authorize|grant|accept(?:\s+once)?|run(?:\s+(?:once|command|tool))?)$/i;
+        const ALWAYS_APPROVE_BTN_RE = /^(?:(?:このサイト(?:へのアクセス)?を)?(?:常に|いつも|すべて|全て|今後は?(?:常に)?)(?:許可|承認|同意)(?:する)?|(?:总是|總是|始终|始終|永久|永遠|一直|全部|一律)(?:允许|允許|批准|核可|同意|接受)[^，。！？]{0,14}|(?:允许|允許|批准|核可)[^，。！？]{0,8}(?:始终|始終|总是|總是|全部)[^，。！？]{0,10}|always\s+(?:allow|approve|permit|trust|run|accept)(?:\s+[\w\s'-]{1,24})?|(?:allow|approve)\s+(?:always|all)(?:\s+[\w\s'-]{1,24})?)$/i;
+        const APPROVE_BTN_RE = /^(?:(?:今回|一度|[1１]\s?回)(?:だけ|のみ|は)?(?:許可|承認)(?:する)?|(?:許可|承認)(?:する)?|(?:アクセス|実行|このサイト|このサイトへのアクセス)を許可(?:する)?|同意(?:する|して続行(?:する)?)?|実行(?:する)?|受け入れる|(?:このサイト(?:へのアクセス)?を)?(?:常に|いつも|すべて|全て|今後は?(?:常に)?)(?:許可|承認|同意)(?:する)?|確認(?:する)?|(?:允许|允許|本次允许|本次允許|本次核可|仅允许一次|僅允許一次|允许一次|允許一次|允许访问|允許存取|允许此网站|允許此網站|允许运行|允許運行|允许执行|允許執行|始终允许|始終允許|总是允许|總是允許|全部允许|全部允許|永久允许|永久允許|永遠允許|一直允许|一直允許|一律允许|一律允許|批准|核可|始终批准|始終核可|總是核可|确认|確認|接受|运行|運行|执行|執行)[^，。！？]{0,18}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|(?:allow|always\s+allow|allow\s+all|approve|always\s+approve|always\s+permit|always\s+trust|always\s+run|always\s+accept|authorize|grant|accept|confirm|run)(?:\s+[\w\s'-]{1,28})?)$/i;
+        const WEAK_APPROVE_BTN_RE = /^(?:実行(?:する)?|確認する|受け入れる|确认|確認|运行|運行|执行|執行|接受|confirm|run|accept)$/i;
+        const STRONG_REJECT_BTN_RE = /^(?:拒否(?:する)?|(?:許可|承認|同意)しない|(?:拒绝|拒絕|不允许|不允許|不批准|不核可|不同意)[^，。！？]{0,12}|(?:deny|decline|reject|don't allow|do not allow))$/i;
+        const REJECT_BTN_RE = /^(?:拒否(?:する)?|(?:許可|承認|同意)しない|キャンセル|スキップ|今はしない|あとで|後で|(?:拒绝|拒絕|不允许|不允許|不批准|不核可|不同意|跳过|略過)[^，。！？]{0,12}|取消|暂不|暫不|以后再说|以後再說|(?:deny|decline|reject|don't allow|do not allow|skip|dismiss|block)|cancel|never)$/i;
         const getLbl = (b) => ((b.textContent || b.getAttribute('aria-label') || '') + '').replace(/\s+/g, ' ').trim();
         const isApproveLbl = (lbl) => ALWAYS_APPROVE_BTN_RE.test(lbl) || SINGLE_APPROVE_BTN_RE.test(lbl) || APPROVE_BTN_RE.test(lbl);
         const isBtnDisabled = (b) => Boolean(b.disabled) || b.getAttribute?.('aria-disabled') === 'true';
@@ -1134,7 +1134,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
             btn = document.createElement('button');
             btn.id = '__muse_quote_pop__';
             btn.type = 'button';
-            btn.textContent = '↩ 引用回复';
+            btn.textContent = /^ja/i.test(document.documentElement.lang || navigator.language || '') ? '↩ 引用して返信' : '↩ 引用回复';
             Object.assign(btn.style, {
               position: 'fixed', zIndex: '2147483645', display: 'none', alignItems: 'center', gap: '4px',
               padding: '6px 12px', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.16)',
@@ -1255,7 +1255,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
             chip.style.color = isDark ? '#e5e7eb' : '#1f2937';
             const titleEl = chip.querySelector('.__mq_title');
             const snipEl = chip.querySelector('.__mq_snip');
-            if (titleEl) titleEl.textContent = lang.startsWith('en') ? '↩ Replying to' : '↩ 引用回复';
+            if (titleEl) titleEl.textContent = lang.startsWith('en') ? '↩ Replying to' : lang.startsWith('ja') ? '↩ 引用して返信' : '↩ 引用回复';
             if (snipEl) snipEl.textContent = text;
             positionQuoteChip(chip);
             if (!__quoteRepositionTimer) {
@@ -1278,8 +1278,8 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
               if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return false;
               if (b.closest?.('#__muse_quote_chip__, #__muse_quote_pop__')) return false;
               const lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (b.textContent || '')).toLowerCase();
-              if (/stop|停止|attach|upload|voice|mic|record|menu|model|search|think|上传|附件|语音|模型|搜索|思考/.test(lbl)) return false;
-              return b.type === 'submit' || /\b(?:send|submit)\b|发送|提交/.test(lbl);
+              if (/stop|停止|attach|upload|voice|mic|record|menu|model|search|think|添付|音声|録音|モデル|検索|メニュー|上传|附件|语音|模型|搜索|思考/.test(lbl)) return false;
+              return b.type === 'submit' || /\b(?:send|submit)\b|送信|发送|提交/.test(lbl);
             });
             return btns[btns.length - 1] || null;
           };
@@ -1391,7 +1391,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
               __qText = text;
               const btn = ensureQuotePop();
               const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
-              btn.textContent = lang.startsWith('en') ? '↩ Quote' : '↩ 引用回复';
+              btn.textContent = lang.startsWith('en') ? '↩ Quote' : lang.startsWith('ja') ? '↩ 引用して返信' : '↩ 引用回复';
               const cx = Math.max(64, Math.min(window.innerWidth - 64, rect.left + rect.width / 2));
               const top = Math.max(8, rect.top > 48 ? (rect.top - 38) : Math.min(window.innerHeight - 44, rect.bottom + 8));
               btn.style.left = Math.round(cx) + 'px';
@@ -1494,7 +1494,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
             const btn = ev.target && ev.target.closest ? ev.target.closest('button, [role="button"]') : null;
             if (btn) {
               const lbl = ((btn.getAttribute('aria-label') || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.textContent || '')).toLowerCase();
-              if (/send|submit|bottom|latest|发送|提交|回到底部|最新/.test(lbl)) {
+              if (/send|submit|bottom|latest|送信|一番下|最下部|发送|提交|回到底部|最新/.test(lbl)) {
                 userReadingHistory = false;
               }
             }
@@ -1597,7 +1597,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
               if (existing && existing.style.display !== 'none') existing.style.display = 'none';
               return;
             }
-            const m = val.match(/^\/([a-zA-Z0-9\u4e00-\u9fa5_-]{0,24})(?:\s+([\s\S]*))?$/);
+            const m = val.match(/^\/([a-zA-Z0-9\u3040-\u30ff\u4e00-\u9fa5_-]{0,24})(?:\s+([\s\S]*))?$/);
             const box = ensurePalette();
             if (!m) { if (box.style.display !== 'none') box.style.display = 'none'; return; }
             const q = (m[1] || '').toLowerCase(), rest = (m[2] || '').trim();
@@ -1730,7 +1730,7 @@ pub const IDENTITY_PROBE_JS: &str = r####"  (() => {
       const hasLoginForm = !!document.querySelector('input[type="email"], input[name="email"], input[autocomplete="email"], input[autocomplete="username"], input[autocomplete="one-time-code"]');
       if (!hasComposer && !hasAppChrome && !isSettingsPath && hasLoginForm) {
         const bt = getBodyText();
-        if (bt.length < 4000 && /登录或创建账户|Log in or create an account|Log in to Muse|Log in or sign up|Continue with email|Continue with Meta/i.test(bt)) {
+        if (bt.length < 4000 && /ログインまたは|ログインして続行|アカウントを作成|登录或创建账户|Log in or create an account|Log in to Muse|Log in or sign up|Continue with email|Continue with Meta/i.test(bt)) {
           return mk({ loggedOut: true });
         }
       }
@@ -1879,7 +1879,7 @@ pub const IDENTITY_PROBE_JS: &str = r####"  (() => {
           .some((el) => {
             if (el.offsetParent === null) return false;
             const st = ((el.getAttribute('data-hatch-status') || el.getAttribute('data-agent-status') || el.textContent || '') + '').toLowerCase();
-            return /work|think|search|run|generat|stream|busy|思考|工作中|搜索中|生成中|处理中/.test(st);
+            return /work|think|search|run|generat|stream|busy|思考|考え中|読み込み中|検索中|作業中|処理中|工作中|搜索中|生成中|处理中/.test(st);
           });
         if (stopBtn || hatchBusy) botStatus = 'working';
       }
@@ -1915,7 +1915,7 @@ pub const LIGHT_BOT_STATUS_PROBE_JS: &str = r####"  (() => {
           const hatchBusy = Array.from(document.querySelectorAll('[data-hatch-status], [data-agent-status], [class*="thinking" i], [class*="working" i]'))
             .some((el) => {
               const st = ((el.getAttribute('data-hatch-status') || el.getAttribute('data-agent-status') || el.textContent || '') + '').toLowerCase();
-              return /work|think|search|run|generat|stream|busy|思考|工作中|搜索中|生成中|处理中/.test(st);
+              return /work|think|search|run|generat|stream|busy|思考|考え中|読み込み中|検索中|作業中|処理中|工作中|搜索中|生成中|处理中/.test(st);
             });
           if (hatchBusy) status = 'working';
         }
@@ -2022,7 +2022,7 @@ pub fn build_group_thread_probe_js(adapter: &SiteAdapterConfig) -> String {
           const type = (el.getAttribute('type') || '').toLowerCase();
           if (type === 'hidden' || type === 'password' || type === 'email' || type === 'search') return false;
           const ph = ((el.getAttribute('placeholder') || el.getAttribute('aria-label') || '') + '').toLowerCase();
-          if (/\b(search|filter)\b|搜索|搜尋|筛选|篩選/.test(ph)) return false;
+          if (/\b(search|filter)\b|検索|絞り込|搜索|搜尋|筛选|篩選/.test(ph)) return false;
           return isVis(el, 80, 16);
         };
         let composer = null;
@@ -2083,11 +2083,11 @@ pub fn build_group_thread_probe_js(adapter: &SiteAdapterConfig) -> String {
         const hasRetryBtn = Array.from(document.querySelectorAll('button, a, [role="button"]')).some((el) => {
           if (!isVis(el, 16, 12)) return false;
           const label = clean(el.innerText || el.getAttribute('aria-label') || '');
-          return /^(?:重试|重試|再試一次|Try again|Retry)$/i.test(label);
+          return /^(?:再試行|もう一度試す|やり直す|再読み込み|重试|重試|再試一次|Try again|Retry)$/i.test(label);
         });
         const pageError = Boolean(
           /^\/blocked\b/.test(path)
-          || (/(?:^|\n)\s*(?:出错了|出錯了|Something went wrong|Application Error|应用出错|應用出錯|页面不存在|頁面不存在|Page not found|Not found)\s*(?:\n|$)/i.test(bodyTxt) && hasRetryBtn)
+          || (/(?:^|\n)\s*(?:エラーが発生しました|問題が発生しました|ページが見つかりません|出错了|出錯了|Something went wrong|Application Error|应用出错|應用出錯|页面不存在|頁面不存在|Page not found|Not found)\s*(?:\n|$)/i.test(bodyTxt) && hasRetryBtn)
         );
         // DOM evidence for "this is an empty/new conversation": count real
         // message nodes (adapter assistant selectors plus role/bubble
@@ -2437,7 +2437,7 @@ pub fn build_group_send_js_with_recovery(
           const type = (el.getAttribute('type') || '').toLowerCase();
           if (type === 'hidden' || type === 'password' || type === 'email' || type === 'search') return false;
           const ph = ((el.getAttribute('placeholder') || el.getAttribute('aria-label') || '') + '').toLowerCase();
-          if (/\b(search|filter)\b|搜索|筛选/.test(ph)) return false;
+          if (/\b(search|filter)\b|検索|絞り込|搜索|筛选/.test(ph)) return false;
           return isVis(el, 80, 16);
         };
 
@@ -2476,9 +2476,9 @@ pub fn build_group_send_js_with_recovery(
           const hasRetryBtn = Array.from(document.querySelectorAll('button, a, [role="button"]')).some((el) => {
             if (!isVis(el, 16, 12)) return false;
             const label = ((el.innerText || el.getAttribute('aria-label') || '') + '').trim();
-            return /^(?:重试|Try again|退出|Log out)$/i.test(label);
+            return /^(?:再試行|もう一度試す|やり直す|再読み込み|ログアウト|重试|Try again|退出|Log out)$/i.test(label);
           });
-          if (/^\/blocked\b/.test(path) || (/(?:^|\n)\s*(?:出错了|Something went wrong|Application Error|应用出错)\s*(?:\n|$)/.test(bodyTxt) && hasRetryBtn)) {
+          if (/^\/blocked\b/.test(path) || (/(?:^|\n)\s*(?:エラーが発生しました|問題が発生しました|出错了|Something went wrong|Application Error|应用出错)\s*(?:\n|$)/.test(bodyTxt) && hasRetryBtn)) {
             return JSON.stringify({ ok: false, status: 'page_error', error: '该账号页面出错，请检查代理或清理重登' });
           }
           return JSON.stringify({ ok: false, status: 'no_composer', error: '当前页面未找到聊天输入框，请切换至该账号页检查登录状态' });
@@ -2586,7 +2586,7 @@ pub fn build_group_send_js_with_recovery(
         const stripBaselineTail = (raw) => {
           let s = (raw || '').trim();
           for (let k = 0; k < 6; k++) {
-            const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|已阅读|已发送|已连接|リンク済み|空闲中|复制|Copy|消息|检查下载)$/i, '').trim();
+            const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|已阅读|已发送|已连接|リンク済み|空闲中|复制|コピー|既読|送信済み|Copy|消息|检查下载)$/i, '').trim();
             if (next === s) break;
             s = next;
           }
@@ -2613,7 +2613,7 @@ pub fn build_group_send_js_with_recovery(
         const baselineMainNorm = normWs(baselineMainText);
         const baselineBlockNorms = baselineBlocks.map((bt) => normWs(stripBaselineTail(bt))).filter((s) => s.length >= 8);
         const lines = promptText.split('\n').map((l) => l.trim()).filter(Boolean);
-        const isFooterLine = (l) => l.includes('不要复述上方方括号标题') || l.includes('不要重复上方协议标签') || l.includes('不要重复以上协议标签');
+        const isFooterLine = (l) => l.includes('上の角かっこの見出しは書き写さないでください') || l.includes('不要复述上方方括号标题') || l.includes('不要重复上方协议标签') || l.includes('不要重复以上协议标签');
         const promptNeedle = (lines.length >= 2 && isFooterLine(lines[lines.length - 1]))
           ? lines[lines.length - 2]
           : (lines.length > 0 ? lines[lines.length - 1] : promptText.trim());
@@ -2623,7 +2623,7 @@ pub fn build_group_send_js_with_recovery(
           return n40 && (!baselineMainNorm || !baselineMainNorm.includes(n40));
         }) || headCandidates[0] || '';
         const promptHead = headPick.slice(0, 48);
-        const endMarker = '（请直接回答「当前问题」，不要复述上方方括号标题）';
+        const endMarker = /上の角かっこの見出しは書き写さないでください/.test(promptText || '') ? '（「今回の質問」に直接答えてください。上の角かっこの見出しは書き写さないでください）' : '（请直接回答「当前问题」，不要复述上方方括号标题）';
         const baselineMarkerCount = baselineMainText ? (baselineMainText.split(endMarker).length - 1) : 0;
         const baselineNeedleCount = (baselineMainText && promptNeedle) ? (baselineMainText.split(promptNeedle).length - 1) : 0;
         const baselineHeadCount = (baselineMainText && promptHead) ? (baselineMainText.split(promptHead).length - 1) : 0;
@@ -2633,7 +2633,7 @@ pub fn build_group_send_js_with_recovery(
         // above baseline forever. Only explicit status phrases inside
         // status/composer chrome count, as a weak signal. Noun-like
         // generic words (子代理/背景工作/工作中/執行中 alone) are removed.
-        const statusBusyRe = /^(?:Researching\s+\w+|Searching\s+for\b|正在搜索|正在搜尋|正在联网搜索|正在聯網搜尋|正在检索|正在檢索|正在读取|正在讀取|正在解析|正在加载|正在載入|正在生成|正在產生|正在处理|正在處理|正在执行|正在執行|仍在发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|努力思考中|努力工作中|工具调用中|工具呼叫中|Thinking|Working|Generating|Processing)[….\s]*$/i;
+        const statusBusyRe = /^(?:考え中|読み込み中|検索中|作業中|処理中|送信中|生成しています|検索しています|考えています|Researching\s+\w+|Searching\s+for\b|正在搜索|正在搜尋|正在联网搜索|正在聯網搜尋|正在检索|正在檢索|正在读取|正在讀取|正在解析|正在加载|正在載入|正在生成|正在產生|正在处理|正在處理|正在执行|正在執行|仍在发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|努力思考中|努力工作中|工具调用中|工具呼叫中|Thinking|Working|Generating|Processing)[….\s]*$/i;
         const countStatusBusyWords = () => {
           const seen = new Set();
           let count = 0;
@@ -2816,7 +2816,7 @@ pub fn build_group_send_js_with_recovery(
           if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return false;
           if (!isVis(b, 16, 16)) return false;
           const label = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (b.innerText || '')).trim().toLowerCase();
-          if (/stop|停止|attach|upload|voice|mic|record|menu|上传|上傳|附件|附加|语音|語音|录音|錄音|听写|聽寫|dictat|模型/.test(label)) return false;
+          if (/stop|停止|attach|upload|voice|mic|record|menu|添付|音声|録音|メニュー|モデル|上传|上傳|附件|附加|语音|語音|录音|錄音|听写|聽寫|dictat|模型/.test(label)) return false;
           return true;
         };
         const findSendBtn = (allowSvgFallback) => {
@@ -2836,7 +2836,7 @@ pub fn build_group_send_js_with_recovery(
             for (const b of scope.querySelectorAll('button, [role="button"]')) {
               if (!isUsableSendBtn(b)) continue;
               const label = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.getAttribute('data-testid') || '') + ' ' + (b.innerText || '')).trim().toLowerCase();
-              if (b.getAttribute('type') === 'submit' || /send|submit|发送|傳送|送出|發送|提交|提问|提問/.test(label)) return b;
+              if (b.getAttribute('type') === 'submit' || /send|submit|送信|发送|傳送|送出|發送|提交|提问|提問/.test(label)) return b;
             }
           }
           if (allowSvgFallback) {
@@ -2949,7 +2949,7 @@ pub fn build_stop_group_webview_js(adapter: &SiteAdapterConfig) -> String {
         for (const b of document.querySelectorAll('button, [role="button"]')) {
           if (b.disabled || !isVis(b)) continue;
           const lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.innerText || '')).trim().toLowerCase();
-          if (/^(?:stop|停止|停止生成|中止|abort|cancel generation)$/.test(lbl) || /stop\s+(?:generating|streaming|response)|停止生成/.test(lbl)) {
+          if (/^(?:stop|停止|停止する|生成を停止|停止生成|中止|abort|cancel generation)$/.test(lbl) || /stop\s+(?:generating|streaming|response)|停止生成|生成を停止|回答を停止/.test(lbl)) {
             b.click();
             return JSON.stringify({ clicked: true });
           }
@@ -3161,7 +3161,7 @@ pub fn build_group_poll_js(
         let anchorPreconfirmed = false;
         let anchorPreEvidence = 'none';
         try {
-          const endMarkerPre = '（请直接回答「当前问题」，不要复述上方方括号标题）';
+          const endMarkerPre = /上の角かっこの見出しは書き写さないでください/.test(job.promptText || '') ? '（「今回の質問」に直接答えてください。上の角かっこの見出しは書き写さないでください）' : '（请直接回答「当前问题」，不要复述上方方括号标题）';
           // Strict: the full end marker alone, or needle AND head
           // together. A sidebar chat title containing the question line
           // must not override the URL lock in another chat.
@@ -3362,7 +3362,7 @@ pub fn build_group_poll_js(
         const sendBtns = Array.from(document.querySelectorAll('button, [role="button"]')).filter((b) => {
           if (!isInteractiveBtn(b)) return false;
           const t = (b.innerText || b.getAttribute('aria-label') || b.getAttribute('title') || b.getAttribute('data-testid') || '').trim();
-          return /^(发送|发送消息|傳送|傳送訊息|送出|Send|Send message)$/i.test(t);
+          return /^(送信|送信する|メッセージを送信|发送|发送消息|傳送|傳送訊息|送出|Send|Send message)$/i.test(t);
         });
         const overlapsSendBtn = (el) => {
           if (!el || !sendBtns.length) return false;
@@ -3395,7 +3395,7 @@ pub fn build_group_poll_js(
           for (const b of document.querySelectorAll('button, [role="button"]')) {
             if (!isInteractiveBtn(b) || overlapsSendBtn(b)) continue;
             const txt = (b.innerText || b.getAttribute('aria-label') || b.getAttribute('title') || '').trim();
-            if (/^(停止|停止生成|停止產生|停止回覆|停止回應|取消生成|取消產生|Stop|Stop generating|Stop response)$/i.test(txt)) { strongGenerating = true; genSignals.push('stop_label'); break; }
+            if (/^(停止|停止する|生成を停止|回答を停止|停止生成|停止產生|停止回覆|停止回應|取消生成|取消產生|Stop|Stop generating|Stop response)$/i.test(txt)) { strongGenerating = true; genSignals.push('stop_label'); break; }
           }
         }
 
@@ -3464,7 +3464,7 @@ pub fn build_group_poll_js(
         // above baseline forever. Only explicit status phrases inside
         // status/composer chrome count, as a weak signal. Noun-like
         // generic words (子代理/背景工作/工作中/執行中 alone) are removed.
-        const statusBusyRe = /^(?:Researching\s+\w+|Searching\s+for\b|正在搜索|正在搜尋|正在联网搜索|正在聯網搜尋|正在检索|正在檢索|正在读取|正在讀取|正在解析|正在加载|正在載入|正在生成|正在產生|正在处理|正在處理|正在执行|正在執行|仍在发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|努力思考中|努力工作中|工具调用中|工具呼叫中|Thinking|Working|Generating|Processing)[….\s]*$/i;
+        const statusBusyRe = /^(?:考え中|読み込み中|検索中|作業中|処理中|送信中|生成しています|検索しています|考えています|Researching\s+\w+|Searching\s+for\b|正在搜索|正在搜尋|正在联网搜索|正在聯網搜尋|正在检索|正在檢索|正在读取|正在讀取|正在解析|正在加载|正在載入|正在生成|正在產生|正在处理|正在處理|正在执行|正在執行|仍在发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|努力思考中|努力工作中|工具调用中|工具呼叫中|Thinking|Working|Generating|Processing)[….\s]*$/i;
         const countStatusBusyWords = () => {
           const seen = new Set();
           let count = 0;
@@ -3513,7 +3513,7 @@ pub fn build_group_poll_js(
           if (!t) return false;
           if (memberAlias && t.toLowerCase() === memberAlias.toLowerCase()) return true;
           if (extraWords.some((w) => t === w || t === ('Muse\n' + w))) return true;
-          return /^(?:(?:Muse)[ \t\r\n]+(?:正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|リンク済み|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*|(?:Muse)[ \t\r\n]*|(?:正在预热|预热中|空闲中|已连接|リンク済み|连接中|正在连接|仍在发送中|发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|仍在發送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜尋|正在搜索网页|正在搜尋網頁|正在联网搜索|正在聯網搜尋|搜索中|搜尋中|正在检索|正在檢索|检索中|檢索中|正在回复|正在回覆|回复中|回覆中|正在分析|分析中|正在查询|正在查詢|查询中|查詢中|正在处理|正在處理|处理中|處理中|正在生成|正在產生|生成中|產生中|正在准备|正在準備|准备中|準備中|加载中|載入中|执行中|執行中|正在执行|正在執行|待命中|已阅读|消息|检查下载|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*)+$/i.test(t);
+          return /^(?:(?:Muse)[ \t\r\n]+(?:考え中|読み込み中|正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|リンク済み|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*|(?:Muse)[ \t\r\n]*|(?:正在预热|预热中|空闲中|已连接|リンク済み|连接中|正在连接|仍在发送中|发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|仍在發送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜尋|正在搜索网页|正在搜尋網頁|正在联网搜索|正在聯網搜尋|搜索中|搜尋中|正在检索|正在檢索|检索中|檢索中|正在回复|正在回覆|回复中|回覆中|正在分析|分析中|正在查询|正在查詢|查询中|查詢中|正在处理|正在處理|处理中|處理中|正在生成|正在產生|生成中|產生中|正在准备|正在準備|准备中|準備中|加载中|載入中|执行中|執行中|正在执行|正在執行|待命中|已阅读|消息|检查下载|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)[….\s]*)+$/i.test(t);
         };
         const isPreambleProgressOnly = (txt) => {
           const s = (txt || '').trim();
@@ -3558,14 +3558,14 @@ pub fn build_group_poll_js(
         const escRe = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const cleanChrome = (txt) => {
           let s = (txt || '')
-            .replace(/(\r?\n\s*(复制|Copy|Copy code|Regenerate|重新生成|重试|Retry|Share|分享|Edit|编辑|Like|Dislike)\s*)+$/gi, '')
+            .replace(/(\r?\n\s*(复制|コピー|共有|編集|再生成|再試行|Copy|Copy code|Regenerate|重新生成|重试|Retry|Share|分享|Edit|编辑|Like|Dislike)\s*)+$/gi, '')
             .trim();
           s = stripLeadingPreamble(s);
           if (isTransientProgressOnly(s)) { statusBusy = true; if (!progressText) progressText = s; return ''; }
           if (isTransientStatusText(s)) { if (!isIdleOnlyStatus(s) && !extraIdleRe.test(s)) statusBusy = true; return ''; }
           const leadStatusRe = /^(?:(?:Muse)\s*\r?\n+|(?:正在预热|预热中|空闲中|仍在发送中|发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|仍在發送中|正在搜索网页|正在联网搜索|正在搜索|搜索中|正在思考|思考中|读取中|解析中|处理中|生成中|正在[^\r\n。！？!?]{1,28}[。….]?|已(?:搜索|阅读|读取|检索|解析)[^\r\n]{0,20}[。….]?|Thinking[.\s]*|Searching[.\s]*|Reading[.\s]*|Thought for \d+s?)\s*\r?\n+)+/i;
           s = s.replace(leadStatusRe, '').trim();
-          const tailRe = /(?:(?:Muse)[ \t\r\n]+(?:正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|リンク済み|已連結|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)(?:[ \t\r\n]+消息)?)+$|(?:\r?\n|\s|^)(?:Muse|已连接|リンク済み|已連結|连接中|正在连接|正在预热|预热中|空闲中|閒置|仍在发送中|发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|仍在發送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜索网页|搜索中|正在检索|检索中|正在回复|回复中|正在分析|分析中|正在查询|查询中|正在处理|处理中|正在生成|生成中|正在准备|准备中|加载中|待命中|消息|检查下载|檢查下載|检查版本历史|檢查版本歷史|停止|发送|Sending|已阅读|附加文件|开始听写|添加附件|发送消息|留下心情|共享页面|更多选项|\d{1,2}:\d{2})$/i;
+          const tailRe = /(?:(?:Muse)[ \t\r\n]+(?:考え中|読み込み中|正在[\u4e00-\u9fa5]{1,10}|[\u4e00-\u9fa5]{1,8}中|已连接|リンク済み|已連結|已阅读|消息|Thinking|Warming\s*up|Sending|Working|Searching|Researching|Replying|Retrieving|Loading|Idle|Connected)(?:[ \t\r\n]+消息)?)+$|(?:\r?\n|\s|^)(?:Muse|已连接|リンク済み|已連結|连接中|正在连接|正在预热|预热中|空闲中|閒置|仍在发送中|发送中|仍在傳送中|傳送中|送出中|正在傳送|正在送出|正在發送|仍在發送中|努力工作中|工作中|努力思考中|正在思考|思考中|正在搜索|正在搜索网页|搜索中|正在检索|检索中|正在回复|回复中|正在分析|分析中|正在查询|查询中|正在处理|处理中|正在生成|生成中|正在准备|准备中|加载中|待命中|消息|检查下载|檢查下載|检查版本历史|檢查版本歷史|停止|发送|Sending|已阅读|附加文件|开始听写|添加附件|发送消息|留下心情|共享页面|更多选项|\d{1,2}:\d{2})$/i;
           for (let k = 0; k < 10; k++) {
             let next = s.replace(tailRe, '').trim();
             if (memberAlias) {
@@ -3593,8 +3593,9 @@ pub fn build_group_poll_js(
           const nt = normWs(s);
           if (nt.length >= 12 && promptNormWs.includes(nt)) return true;
           if (job.promptHead && s.includes(job.promptHead) && s.length <= promptNorm.length + 120) return true;
-          if (promptNorm.startsWith('[阶段要求]') && s.startsWith('[阶段要求]') && s.length <= promptNorm.length + 120) return true;
+          if (((promptNorm.startsWith('[阶段要求]') && s.startsWith('[阶段要求]')) || (promptNorm.includes('[今回の担当]') && s.includes('[今回の担当]') && s.includes('[今回の質問]'))) && s.length <= promptNorm.length + 120) return true;
           if (job.promptNeedle && s === job.promptNeedle && s.length <= promptNorm.length + 12) return true;
+          if (s.includes('上の角かっこの見出しは書き写さないでください') && s.includes('[今回の質問]')) return true;
           if ((s.includes('不要复述上方方括号标题') || s.includes('不要重复上方协议标签') || s.includes('不要重复以上协议标签')) && (s.includes('[当前问题]') || s.includes('[用户问题]') || s.includes('[当前群聊发言]'))) return true;
           return false;
         };
@@ -3668,7 +3669,7 @@ pub fn build_group_poll_js(
         const stripTailLite = (raw) => {
           let s = (raw || '').trim();
           for (let k = 0; k < 6; k++) {
-            const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|已阅读|已发送|已连接|リンク済み|空闲中|复制|Copy|消息|检查下载)$/i, '').trim();
+            const next = s.replace(/(?:\r?\n|\s|^)(?:\d{1,2}:\d{2}|Muse|已阅读|已发送|已连接|リンク済み|空闲中|复制|コピー|既読|送信済み|Copy|消息|检查下载)$/i, '').trim();
             if (next === s) break;
             s = next;
           }
@@ -3716,7 +3717,7 @@ pub fn build_group_poll_js(
         const allNodes = rawNodeList.filter((el) => !isExcluded(el) && !isMessageWrapper(el) && isVis(el, 20, 12));
 
         const fullMain = extractCleanText(searchRoot, true);
-        const endMarker = '（请直接回答「当前问题」，不要复述上方方括号标题）';
+        const endMarker = /上の角かっこの見出しは書き写さないでください/.test(job.promptText || '') ? '（「今回の質問」に直接答えてください。上の角かっこの見出しは書き写さないでください）' : '（请直接回答「当前问题」，不要复述上方方括号标题）';
         const markerIdx = fullMain.lastIndexOf(endMarker);
         const needleIdx = job.promptNeedle ? fullMain.lastIndexOf(job.promptNeedle) : -1;
         const curMarkerCount = fullMain ? (fullMain.split(endMarker).length - 1) : 0;
@@ -3768,7 +3769,7 @@ pub fn build_group_poll_js(
 
         let userTurnBox = userAnchorEl;
         if (userTurnBox) {
-          const trivialSiblingRe = /^(?:\d{1,2}:\d{2}|👍|❤️|😂|🎉|复制|编辑|重试|Copy|Edit|Retry|已发送|已读)$/i;
+          const trivialSiblingRe = /^(?:\d{1,2}:\d{2}|👍|❤️|😂|🎉|コピー|編集|再試行|送信済み|既読|复制|编辑|重试|Copy|Edit|Retry|已发送|已读)$/i;
           let cur = userTurnBox.parentElement;
           while (cur && cur !== searchRoot && cur !== chatCol && cur !== document.body) {
             if (composerBar && cur.contains(composerBar)) break;
@@ -4131,7 +4132,7 @@ pub fn build_group_poll_js(
           return JSON.stringify({ state: 'error', text: '', error: msg, diag: makeDiag(genSignals, 0, anchorConfirmed) });
         }
 
-        const sendingRe = /(?:仍在(?:发送|傳送|發送)中|(?:正在)?(?:傳送|送出|發送|发送)中|正在(?:傳送|送出|發送|发送))/;
+        const sendingRe = /(?:送信中|送信しています|仍在(?:发送|傳送|發送)中|(?:正在)?(?:傳送|送出|發送|发送)中|正在(?:傳送|送出|發送|发送))/;
         let sendingStatusText = Boolean(progressText && sendingRe.test(progressText));
         if (!sendingStatusText) {
           // The pending-message status may live on the user bubble or
@@ -4146,7 +4147,7 @@ pub fn build_group_poll_js(
               const el = n.parentElement;
               if (!el || (el.closest && el.closest('nav, aside, header, footer, script, style, [class*="markdown" i], [class*="prose" i]'))) continue;
               if (activeComposer && activeComposer.contains(el)) continue;
-              if (/^(?:仍在(?:发送|傳送|發送)中|(?:正在)?(?:傳送|送出|發送|发送)中|正在(?:傳送|送出|發送|发送))$/.test(v)) { sendingStatusText = true; break; }
+              if (/^(?:送信中|送信しています|仍在(?:发送|傳送|發送)中|(?:正在)?(?:傳送|送出|發送|发送)中|正在(?:傳送|送出|發送|发送))$/.test(v)) { sendingStatusText = true; break; }
             }
           } catch (_) {}
         }
@@ -4185,7 +4186,7 @@ pub fn build_group_poll_js(
           diagState.sendStage = 'sending_stall_reconcile';
           diagState.recoveryStage = 'sending_stall_reconcile';
           diagState.stillUnsent = false;
-          return JSON.stringify({ state: 'sending_stall_reconcile', text: '疑似卡在傳送中，正在確認…', transient: true, error: '', diag: makeDiag(genSignals, 0, anchorConfirmed) });
+          return JSON.stringify({ state: 'sending_stall_reconcile', text: (/上の角かっこの見出しは書き写さないでください/.test(job.promptText || '') ? '送信中のまま止まっているようです。確認中…' : '疑似卡在傳送中，正在確認…'), transient: true, error: '', diag: makeDiag(genSignals, 0, anchorConfirmed) });
         }
         // A persistent sending status with no strong delivery proof
         // (or an expected new thread that never materialised) is a
@@ -4227,12 +4228,12 @@ pub fn build_group_poll_js(
         }
 
         if (!job.lastText && sendingStallSuspected) {
-          progressText = '疑似卡在傳送中，正在確認…';
+          progressText = (/上の角かっこの見出しは書き写さないでください/.test(job.promptText || '') ? '送信中のまま止まっているようです。確認中…' : '疑似卡在傳送中，正在確認…');
         } else if (!job.lastText && (strongDelivery || (anchorConfirmed && !newThreadMissing)) && effectiveGenerating && sendingStatusText) {
-          progressText = '已送達，正在生成…';
+          progressText = (/上の角かっこの見出しは書き写さないでください/.test(job.promptText || '') ? '送信済み。返事を作成中…' : '已送達，正在生成…');
         }
         if (isAsyncAgent && !job.lastText && !progressText && anchorConfirmed && elapsedMs >= 7000) {
-          progressText = okPost ? ('已送达（HTTP ' + okPost.status + '），等待回复…') : '消息已发出，等待回复…';
+          progressText = /上の角かっこの見出しは書き写さないでください/.test(job.promptText || '') ? '送信済み。返事を待っています…' : (okPost ? ('已送达（HTTP ' + okPost.status + '），等待回复…') : '消息已发出，等待回复…');
         }
 
         const timedOut = stillUnsentEffective
@@ -4323,7 +4324,7 @@ pub fn build_inject_composer_js_with_url(text: &str, auto_submit: bool, expected
         if (autoSubmit) {
           setTimeout(() => {
             if (!sameSession()) return;
-            const btn = document.querySelector('button[aria-label*="发送"], button[aria-label*="傳送"], button[aria-label*="送出"], button[aria-label*="發送"], button[aria-label*="Send" i], button[type="submit"]');
+            const btn = document.querySelector('button[aria-label*="送信"], button[aria-label*="发送"], button[aria-label*="傳送"], button[aria-label*="送出"], button[aria-label*="發送"], button[aria-label*="Send" i], button[type="submit"]');
             if (btn && !btn.disabled) btn.click();
           }, 120);
         }
@@ -4356,7 +4357,7 @@ pub fn build_submit_composer_js(expected_url: &str) -> String {
         if (expectedUrl && normUrl(location.href) !== normUrl(expectedUrl)) {
           return JSON.stringify({ ok: false, error: 'SESSION_MISMATCH', currentUrl: location.href });
         }
-        const btn = document.querySelector('button[aria-label*="发送"], button[aria-label*="傳送"], button[aria-label*="送出"], button[aria-label*="發送"], button[aria-label*="Send" i], button[type="submit"]');
+        const btn = document.querySelector('button[aria-label*="送信"], button[aria-label*="发送"], button[aria-label*="傳送"], button[aria-label*="送出"], button[aria-label*="發送"], button[aria-label*="Send" i], button[type="submit"]');
         if (!btn || btn.disabled) {
           return JSON.stringify({ ok: false, error: '发送按钮不可用', pageUrl: location.href });
         }
@@ -4524,7 +4525,7 @@ pub const RELAY_READ_CHAT_JS: &str = r####"(() => {
       return false;
     };
 
-    const CHROME_LINE_RE = /^(?:Muse|已阅读|已读|已发送|已送达|已连接|リンク済み|空闲中|连接中|正在连接|消息|发送|发送消息|停止|复制|Copy|Copy code|Regenerate|重新生成|重试|Retry|Share|分享|Edit|编辑|Like|Dislike|留下心情|回复|共享页面|更多选项|附加文件|开始听写|添加附件|检查下载|Spaces|设置|新建|新对话|New chat|Today|Yesterday|今天|昨天|\d{1,2}:\d{2}|(?:上午|下午|AM|PM)?\s*\d{1,2}:\d{2}|(?:\d{4}年)?\d{1,2}月\d{1,2}日(?:\s+\d{1,2}:\d{2})?|星期[一二三四五六日天](?:\s+\d{1,2}:\d{2})?)$/i;
+    const CHROME_LINE_RE = /^(?:Muse|既読|送信済み|送信|送信する|停止する|コピー|コードをコピー|再生成|再試行|共有|編集|リアクションを追加|返信|その他のオプション|ファイルを添付|音声入力を開始|設定|新しいチャット|新しいサイドチャット|スペース|今日|昨日|メッセージ|已阅读|已读|已发送|已送达|已连接|リンク済み|空闲中|连接中|正在连接|消息|发送|发送消息|停止|复制|Copy|Copy code|Regenerate|重新生成|重试|Retry|Share|分享|Edit|编辑|Like|Dislike|留下心情|回复|共享页面|更多选项|附加文件|开始听写|添加附件|检查下载|Spaces|设置|新建|新对话|New chat|Today|Yesterday|今天|昨天|\d{1,2}:\d{2}|(?:上午|下午|AM|PM)?\s*\d{1,2}:\d{2}|(?:\d{4}年)?\d{1,2}月\d{1,2}日(?:\s+\d{1,2}:\d{2})?|星期[一二三四五六日天](?:\s+\d{1,2}:\d{2})?)$/i;
 
     const extractCleanText = (rootNode) => {
       if (!rootNode) return '';
@@ -5238,7 +5239,7 @@ pub const RELAY_LIST_THREADS_JS: &str = r####"(() => {
     const NAV_SECTION_RE = /^(?:对话|聊天|主页|首页|消息|Chat|Chats|Home|空间|Spaces|工作台|电脑|Computer|Workspace|邮件|收件箱|Inbox|Mail|媒体|视频|Media|应用|插件|工具|连接|Apps|Tools|Integrations|设置|偏好|偏好设置|Settings|Preferences)$/i;
     const MAIN_CHAT_RE = /^(?:主聊|主聊天|主对话|Main\s*chat|Main)$/i;
     const FEED_RE = /^(?:动态|Activity|Feed|Updates|探索|Discover)$/i;
-    const TRIGGER_OR_CHROME_RE = /^(?:旁聊|子对话|侧边对话|Side\s*chats?|Side\s*threads?|Threads?|最近|历史|全部|置顶|Pinned|Recent|History|All|关闭|Close|返回|Back|退出|注销|登录|注册|Log out|Sign out|Upgrade|升级|帮助|Help|隐私|Privacy|条款|Terms|折叠|收起|展开|Collapse|Expand|Search|搜索|更多|更多选项|More|发送|Send|停止|Stop|分享|Share|编辑|Edit|删除|Delete|取消|Cancel|确认|Confirm)$/i;
+    const TRIGGER_OR_CHROME_RE = /^(?:サイドチャット|最近|履歴|すべて|ピン留め|閉じる|戻る|ログアウト|ログイン|アップグレード|ヘルプ|プライバシー|利用規約|折りたたむ|展開|検索|もっと見る|その他|その他のオプション|送信|停止|共有|編集|削除|キャンセル|確認|旁聊|子对话|侧边对话|Side\s*chats?|Side\s*threads?|Threads?|最近|历史|全部|置顶|Pinned|Recent|History|All|关闭|Close|返回|Back|退出|注销|登录|注册|Log out|Sign out|Upgrade|升级|帮助|Help|隐私|Privacy|条款|Terms|折叠|收起|展开|Collapse|Expand|Search|搜索|更多|更多选项|More|发送|Send|停止|Stop|分享|Share|编辑|Edit|删除|Delete|取消|Cancel|确认|Confirm)$/i;
     const NEW_THREAD_RE = /^(?:新建旁聊|新旁聊|开始旁聊|新建对话|新对话|发起旁聊|新しいサイドチャット|新しいチャット|New\s*side\s*chat|New\s*thread|New\s*chat|\+\s*(?:旁聊|新建|New))$/i;
     const NEW_SPACE_RE = /^(?:新建空间|新空间|创建空间|New\s*space|Create\s*space|\+\s*空间)$/i;
     const SPACE_HEADING_RE = /(?:空间|Spaces?|工作空间|Workspace|文档|笔记|知识库)/i;
@@ -6171,11 +6172,11 @@ pub fn scan_scheduled_tasks_js(skip_refresh: bool) -> String {
     const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     const tasks = [];
     const seen = new Set();
-    const STRONG_SCHED_RE = /(?:每天|每日|每周|每月|每小时|每隔|工作日|定时任务|预定任务|计划任务|每日同步|心跳|下次执行|即将执行|cron|daily|weekly|monthly|hourly|every\s+(?:\d+\s*)?(?:min|minute|hour|day|week|month|weekday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|scheduled\s+task|recurring|next\s+run|upcoming\s+task)/i;
-    const PANEL_SCHED_RE = /(?:每天|每日|每周|每月|每小时|每隔|工作日|明天|下周|定时|预定|计划|下次|即将|cron|daily|weekly|monthly|hourly|every\s+|tomorrow|next\s+week|scheduled|recurring|upcoming|at\s+\d{{1,2}}:\d{{2}}|\d{{1,2}}:\d{{2}}\s*(?:AM|PM)?)/i;
-    const SECTION_HEAD_RE = /(?:定时任务|预定任务|计划任务|即将执行|计划中|scheduled\s+tasks?|upcoming(?:\s+tasks?)?|automations?|routines?)/i;
-    const STATUS_RE = /(?:已启用|运行中|启用|active|enabled|paused|已暂停|暂停|disabled|已完成|completed|待执行|upcoming|scheduled)/i;
-    const UI_CHROME_RE = /^(?:定时任务|预定任务|计划任务|即将执行|全部|刷新|新建|添加|创建|编辑|删除|查看全部|展开|收起|scheduled\s*tasks?|upcoming|all|new|add|create|edit|delete|refresh|view\s*all|more)$/i;
+    const STRONG_SCHED_RE = /(?:毎日|毎朝|毎晩|毎週|毎月|毎年|毎時|平日|(?:\d+\s*)(?:分|時間|日)(?:ごと|おき)|定期実行|次回|日時指定|スケジュール済み|每天|每日|每周|每月|每小时|每隔|工作日|定时任务|预定任务|计划任务|每日同步|心跳|下次执行|即将执行|cron|daily|weekly|monthly|hourly|every\s+(?:\d+\s*)?(?:min|minute|hour|day|week|month|weekday|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|scheduled\s+task|recurring|next\s+run|upcoming\s+task)/i;
+    const PANEL_SCHED_RE = /(?:毎日|毎朝|毎晩|毎週|毎月|毎年|毎時|平日|(?:\d+\s*)(?:分|時間|日)(?:ごと|おき)|定期実行|次回|日時指定|スケジュール済み|予定|明日|明後日|今日|来週|来月|[月火水木金土日]曜|\d{{1,2}}月\d{{1,2}}日|(?:午前|午後)\s*\d{{1,2}}|\d{{1,2}}時|每天|每日|每周|每月|每小时|每隔|工作日|明天|下周|定时|预定|计划|下次|即将|cron|daily|weekly|monthly|hourly|every\s+|tomorrow|next\s+week|scheduled|recurring|upcoming|at\s+\d{{1,2}}:\d{{2}}|\d{{1,2}}:\d{{2}}\s*(?:AM|PM)?)/i;
+    const SECTION_HEAD_RE = /(?:日時指定済みタスク|日時指定(?:の|された)?タスク|スケジュール(?:済み|された|設定済み)?(?:の)?タスク|定期タスク|予定(?:された)?タスク|今後のタスク|定时任务|预定任务|计划任务|即将执行|计划中|scheduled\s+tasks?|upcoming(?:\s+tasks?)?|automations?|routines?)/i;
+    const STATUS_RE = /(?:有効|無効|実行中|一時停止|停止中|完了|実行待ち|已启用|运行中|启用|active|enabled|paused|已暂停|暂停|disabled|已完成|completed|待执行|upcoming|scheduled)/i;
+    const UI_CHROME_RE = /^(?:日時指定済みタスク(?:\s*\(?\d+\)?)?|スケジュール済み(?:の?タスク)?|予定(?:された)?タスク|定期タスク|すべて|更新|新規|追加|作成|編集|削除|すべて表示|もっと見る|展開|折りたたむ|閉じる|定时任务|预定任务|计划任务|即将执行|全部|刷新|新建|添加|创建|编辑|删除|查看全部|展开|收起|scheduled\s*tasks?|upcoming|all|new|add|create|edit|delete|refresh|view\s*all|more)$/i;
 
     const pushTask = (title, schedule, status, nextRun, source) => {{
       const t = clean(title).slice(0, 90);
@@ -6289,6 +6290,8 @@ pub fn scan_scheduled_tasks_js(skip_refresh: bool) -> String {
         if (joined.length > 260) continue;
         const re = loosePattern ? PANEL_SCHED_RE : STRONG_SCHED_RE;
         if (!re.test(joined)) continue;
+        // The schedule line of an already collected row is not a task of its own.
+        if (lines.length === 1 && tasks.some((t) => t.schedule === lines[0])) continue;
         const schedLine = lines.find((l) => re.test(l) && l !== lines[0]) || (joined.match(re)?.[0] || '');
         const statusLine = lines.find((l) => STATUS_RE.test(l)) || '';
         const titleLine = lines.find((l) => !UI_CHROME_RE.test(l) && l !== statusLine) || lines[0];
@@ -6296,7 +6299,7 @@ pub fn scan_scheduled_tasks_js(skip_refresh: bool) -> String {
       }}
     }};
 
-    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, [role="heading"], [aria-label]'));
+    const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, [role="heading"], [aria-label], summary, button[aria-expanded]'));
     const seenBoxes = new Set();
     for (const h of headings) {{
       const label = clean((h.getAttribute && h.getAttribute('aria-label')) || h.textContent || '');
@@ -6384,7 +6387,7 @@ pub fn build_upload_local_file_js(
         return cands[cands.length - 1] || null;
       };
 
-      const ATTACH_REJECT_RE = /(?:too\s+large\s+to\s+attach|file\s+(?:is\s+)?too\s+large|exceeds?\s+(?:the\s+)?(?:size\s+)?limit|附件过大|图片过大|文件过大|超出.*大小限制|檔案過大|圖片過大|파일이\s*너무\s*큽니다)/i;
+      const ATTACH_REJECT_RE = /(?:too\s+large\s+to\s+attach|file\s+(?:is\s+)?too\s+large|exceeds?\s+(?:the\s+)?(?:size\s+)?limit|(?:添付|画像|ファイル).{0,8}大きすぎ|サイズ.{0,10}(?:上限|制限).{0,6}超え|附件过大|图片过大|文件过大|超出.*大小限制|檔案過大|圖片過大|파일이\s*너무\s*큽니다)/i;
       const collectVisibleRejects = () => {
         const out = [];
         const nodes = document.querySelectorAll('[role="alert"], [role="status"], [class*="toast" i], [class*="error" i]');
@@ -6468,8 +6471,8 @@ pub fn build_upload_local_file_js(
             const btns = Array.from(scope.querySelectorAll('button, [role="button"]')).filter((b) => {
               if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true') return false;
               const lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '') + ' ' + (b.textContent || '')).toLowerCase();
-              if (/stop|停止|attach|upload|voice|mic|上传|附件|语音/.test(lbl)) return false;
-              return b.type === 'submit' || /send|submit|发送|提交/.test(lbl);
+              if (/stop|停止|attach|upload|voice|mic|添付|音声|上传|附件|语音/.test(lbl)) return false;
+              return b.type === 'submit' || /send|submit|送信|发送|提交/.test(lbl);
             });
             const target = btns[btns.length - 1];
             if (target) {
@@ -6550,7 +6553,7 @@ pub fn build_mcp_media_card_action_js(card_index: usize, phase: &str) -> String 
 
       const SAVE_ITEM_RE = /^(?:保存|保存原图|保存原圖|保存图片|保存圖片|保存视频|保存影片|下载|下載|下载原图|下載原圖|下载视频|下載影片|저장|원본\s*저장|이미지\s*저장|동영상\s*저장|다운로드|save|save image|save video|save original|download|download original|download image|download video)$/i;
       const SAVE_LOOSE_RE = /(?:保存|下载|下載|저장|다운로드|\bsave\b|\bdownload\b)/i;
-      const SAVE_EXCLUDE_RE = /(?:复制|複製|链接|連結|分享|删除|刪除|移除|举报|檢舉|복사|링크|공유|삭제|신고|copy|link|share|delete|remove|report)/i;
+      const SAVE_EXCLUDE_RE = /(?:コピー|リンク|共有|削除|報告|复制|複製|链接|連結|分享|删除|刪除|移除|举报|檢舉|복사|링크|공유|삭제|신고|copy|link|share|delete|remove|report)/i;
       const MORE_BTN_RE = /(?:更多选项|更多選項|更多操作|更多|더보기|옵션|more\s*options?|more\s*actions?|options|menu)/i;
 
       if (cfg.phase === 'click_menu_save') {

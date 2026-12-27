@@ -1603,3 +1603,20 @@ input, textarea, select {
     transition-duration: 0.01ms !important;
   }
 }
+
+.composer-pill,
+.composer-input {
+  min-width: 0;
+}
+
+.btn-stop-gen,
+#btn-drawer-new-chat {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#btn-copy-pair-url {
+  white-space: nowrap;
+  padding-inline: 8px;
+  font-size: 13px;
+}

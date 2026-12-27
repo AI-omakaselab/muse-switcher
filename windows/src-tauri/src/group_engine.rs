@@ -103,7 +103,7 @@ pub fn evaluate_account_quota(acc: &MuseAccountRecord) -> AccountQuotaEval {
 
 pub fn parse_at_mentions(text: &str, eligible: &[EligibleMember]) -> ParsedMentions {
   let lower = text.to_lowercase();
-  if lower.contains("@all") || text.contains("@全体") || text.contains("@所有人") {
+  if lower.contains("@all") || text.contains("@全体") || text.contains("@全員") || text.contains("@みんな") || text.contains("@所有人") {
     return ParsedMentions {
       keys: vec![],
       channels: vec![],
@@ -135,19 +135,22 @@ pub fn build_review_stage_instruction(
   critiques: &[(String, String)],
 ) -> String {
   match stage {
-    "draft" => "你负责本轮【方案初稿】：请给出清晰、完整、结构化的第一版回答，便于其他成员评审。".into(),
-    "critique" => format!(
+    "draft" => crate::ui_lang::l("你负责本轮【方案初稿】：请给出清晰、完整、结构化的第一版回答，便于其他成员评审。", "あなたは今回【最初の案】の担当です。ほかのメンバーが確認しやすいように、わかりやすく整理した、抜けのない案を出してください。").into(),
+    "critique" => lfmt!(
       "你负责本轮【交叉评审】：以下是「{draft_author}」给出的初稿，请重点指出遗漏、事实错误、边界风险或更好的替代方案，并给出具体修改建议：\n---\n{}\n---",
+      "あなたは今回【確認】の担当です。次は「{draft_author}」が出した最初の案です。抜け、事実の誤り、見落としやすいリスク、もっと良い方法を指摘し、どう直すかを具体的に提案してください：\n---\n{}\n---",
       draft_text.chars().take(3200).collect::<String>()
     ),
     _ => {
-      let mut block = format!(
+      let mut block = lfmt!(
         "你负责本轮【综合定稿】：请吸收初稿与所有评审意见，输出最终完整、可直接落地的定稿方案。\n【初稿 · {draft_author}】：\n{}\n",
+        "あなたは今回【仕上げ】の担当です。最初の案とすべての指摘を踏まえて、そのまま実行できる最終版をまとめてください。\n【最初の案・{draft_author}】：\n{}\n",
         draft_text.chars().take(2400).collect::<String>()
       );
       for (author, txt) in critiques {
-        block.push_str(&format!(
+        block.push_str(&lfmt!(
           "\n【评审 · {author}】：\n{}\n",
+          "\n【指摘・{author}】：\n{}\n",
           txt.chars().take(1600).collect::<String>()
         ));
       }
@@ -174,23 +177,25 @@ pub fn build_commander_stage_instruction(
           if role.trim().is_empty() {
             format!("{}. @{}", idx + 1, alias)
           } else {
-            format!("{}. @{}（角色：{}）", idx + 1, alias, role.trim())
+            lfmt!("{}. @{}（角色：{}）", "{}. @{}（役割：{}）", idx + 1, alias, role.trim())
           }
         })
         .collect::<Vec<_>>()
         .join("\n");
-      format!(
-        "你担任本轮「总指挥官（{commander_alias}）」，负责拆解任务并派活给以下专家成员：\n{roster}\n请输出清晰的任务拆解与分工方案，明确每位成员 @成员名 的子任务目标、关注边界与交付要求，篇幅精炼可执行。"
+      lfmt!(
+        "你担任本轮「总指挥官（{commander_alias}）」，负责拆解任务并派活给以下专家成员：\n{roster}\n请输出清晰的任务拆解与分工方案，明确每位成员 @成员名 的子任务目标、关注边界与交付要求，篇幅精炼可执行。",
+        "あなたは今回の「指揮役（{commander_alias}）」です。作業を分けて、次のメンバーに割り当ててください：\n{roster}\n分担の案をわかりやすく書いてください。メンバーごとに @名前 を付けて、担当する作業の目的、範囲、提出してほしいものをはっきりさせ、すぐ動けるように短くまとめてください。"
       )
     }
     "execute" => {
       let role_suffix = if worker_role.trim().is_empty() {
         String::new()
       } else {
-        format!("，角色：{}", worker_role.trim())
+        lfmt!("，角色：{}", "、役割：{}", worker_role.trim())
       };
-      format!(
+      lfmt!(
         "你正在执行总指挥官「{commander_alias}」分配的专家子任务（你是「{worker_alias}」{role_suffix}）。\n--- 指挥官分工方案 ---\n{}\n---\n请聚焦分配给你的子任务与专业视角，给出扎实、可验证的具体成果或分析，无需重复他人的部分。",
+        "指揮役「{commander_alias}」から割り当てられた作業をしてください（あなたは「{worker_alias}」{role_suffix}）。\n--- 指揮役の分担案 ---\n{}\n---\n自分に割り当てられた作業に集中し、あとから確かめられる具体的な成果や分析を出してください。ほかの人の担当分は繰り返さなくてかまいません。",
         plan_text.chars().take(3200).collect::<String>()
       )
     }
@@ -198,15 +203,17 @@ pub fn build_commander_stage_instruction(
       let results_text = worker_results
         .iter()
         .map(|(author, content)| {
-          format!(
+          lfmt!(
             "【{author} 交付成果】\n{}",
+            "【{author} の成果】\n{}",
             content.chars().take(2000).collect::<String>()
           )
         })
         .collect::<Vec<_>>()
         .join("\n\n");
-      format!(
+      lfmt!(
         "你是总指挥官「{commander_alias}」，现进入「汇总拍板」阶段。\n--- 你之前的分工方案 ---\n{}\n--- 各专家交付成果 ---\n{}\n---\n请整合所有专家交付内容，裁决分歧、补齐衔接，输出最终可执行的综合结论与行动清单。",
+        "あなたは指揮役「{commander_alias}」です。ここからは「まとめ」の段階です。\n--- あなたが出した分担案 ---\n{}\n--- 各メンバーの成果 ---\n{}\n---\nすべての成果をまとめてください。意見が分かれたところは判断して決め、つながりの足りないところを補い、最終的な結論とやることの一覧を出してください。",
         plan_text.chars().take(1600).collect::<String>(),
         results_text.chars().take(4800).collect::<String>()
       )
@@ -231,12 +238,13 @@ pub fn build_discussion_round_instruction(
     .collect::<Vec<_>>()
     .join("\n\n");
   let tail = if round_index >= total_rounds {
-    "这是最后一轮：请直接针对分歧点收敛共识，给出你修正后的最终核心立场与落地建议（不要重复客套）。"
+    crate::ui_lang::l("这是最后一轮：请直接针对分歧点收敛共识，给出你修正后的最终核心立场与落地建议（不要重复客套）。", "これが最後の回です。意見が分かれている点をまとめ、見直したあとの最終的な考えと、実行のための提案を出してください（あいさつは不要です）。")
   } else {
-    "请直接回应其他成员的观点：指出你认同/质疑的地方、补充关键遗漏，推动讨论向可执行结论收敛。"
+    crate::ui_lang::l("请直接回应其他成员的观点：指出你认同/质疑的地方、补充关键遗漏，推动讨论向可执行结论收敛。", "ほかのメンバーの意見に直接答えてください。賛成する点と疑問に思う点を挙げ、大事な抜けを補い、実行できる結論に近づけてください。")
   };
-  format!(
+  lfmt!(
     "当前进入多轮托管讨论第 {round_index}/{total_rounds} 轮（你是「{member_alias}」）。以下是上一轮各成员的观点：\n---\n{}\n---\n{tail}",
+    "話し合いの {round_index}/{total_rounds} 回目です（あなたは「{member_alias}」）。前の回に各メンバーが出した意見は次のとおりです：\n---\n{}\n---\n{tail}",
     prev_summary.chars().take(4200).collect::<String>()
   )
 }
@@ -272,12 +280,13 @@ pub fn build_group_member_prompt(
     .map(|r| r.role.trim())
     .filter(|r| !r.is_empty())
   {
-    sys_parts.push(format!("[你的角色定位]\n{role}"));
+    sys_parts.push(lfmt!("[你的角色定位]\n{role}", "[あなたの役割]\n{role}"));
   }
   if include_knowledge {
     if !group.shared_context.trim().is_empty() {
-      sys_parts.push(format!(
+      sys_parts.push(lfmt!(
         "[群聊共享上下文]\n{}",
+        "[グループの共有メモ]\n{}",
         group.shared_context.trim().chars().take(3600).collect::<String>()
       ));
     }
@@ -288,7 +297,7 @@ pub fn build_group_member_prompt(
       .map(|s| format!("### {}\n{}", s.name, s.content.trim()))
       .collect();
     if !enabled_skills.is_empty() {
-      sys_parts.push(format!("[已启用共享技能]\n{}", enabled_skills.join("\n\n")));
+      sys_parts.push(lfmt!("[已启用共享技能]\n{}", "[使うスキル]\n{}", enabled_skills.join("\n\n")));
     }
   }
   if group.workflow_mode == "a2a_relay" && hop_depth < group.max_relay_hops {
@@ -298,24 +307,27 @@ pub fn build_group_member_prompt(
       .map(|m| format!("@{}", m.alias))
       .collect();
     if !peers.is_empty() {
-      sys_parts.push(format!(
+      sys_parts.push(lfmt!(
         "[A2A 协作接力]\n你是群聊成员「{member_alias}」。如需把下一步交给其他成员处理，可在回复末尾 @对应成员（可选：{}）。",
+        "[メンバー間の引き継ぎ]\nあなたはグループのメンバー「{member_alias}」です。続きをほかのメンバーに任せたいときは、返信の最後に @名前 を書いてください（選べる相手：{}）。",
         peers.join(" ")
       ));
     }
   }
 
-  // Stage prompts are written in Chinese; keep replies (headings included) in the user's language.
-  sys_parts.push("[输出语言]\n全文（包括小标题）请使用与「当前问题」相同的语言。".into());
+  // Members may default to another language for headings; ask for the question's language.
+  if crate::ui_lang::ja() {
+    sys_parts.push("[回答の言語]\n見出しも含めて、「今回の質問」と同じ言語で書いてください。".into());
+  }
 
   let system_prompt = sys_parts.join("\n\n");
   let mut user_parts = Vec::new();
   if let Some(st) = stage_instruction {
     if !st.trim().is_empty() {
-      user_parts.push(format!("[阶段要求]\n{}", st.trim()));
+      user_parts.push(lfmt!("[阶段要求]\n{}", "[今回の担当]\n{}", st.trim()));
     }
   }
-  user_parts.push(format!("[当前问题]\n{}", raw_user_content.trim()));
+  user_parts.push(lfmt!("[当前问题]\n{}", "[今回の質問]\n{}", raw_user_content.trim()));
   let user_prompt = user_parts.join("\n\n");
 
   let mut web_parts = Vec::new();
@@ -323,7 +335,7 @@ pub fn build_group_member_prompt(
     web_parts.push(system_prompt.clone());
   }
   web_parts.push(user_prompt.clone());
-  web_parts.push("（请直接回答「当前问题」，不要复述上方方括号标题）".into());
+  web_parts.push(crate::ui_lang::l("（请直接回答「当前问题」，不要复述上方方括号标题）", "（「今回の質問」に直接答えてください。上の角かっこの見出しは書き写さないでください）").into());
 
   BuiltGroupPrompt {
     system_prompt,
@@ -349,7 +361,7 @@ pub fn summarize_latest_round(group: &GroupChatRecord) -> Option<String> {
   if replies.is_empty() {
     return None;
   }
-  Some(format!("### 话题：{q}\n{}", replies.join("\n")))
+  Some(lfmt!("### 话题：{q}\n{}", "### 話題：{q}\n{}", replies.join("\n")))
 }
 
 pub async fn execute_openai_api_turn<F>(

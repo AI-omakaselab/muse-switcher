@@ -218,10 +218,10 @@ export function formatVideoCooldownRemaining(
 }
 
 const QUOTA_LIMIT_RE =
-  /(?:video\s+(?:generation\s+)?limit|weekly\s+(?:video\s+)?(?:generation\s+)?limit|daily\s+(?:video\s+)?limit|24[- ]?hour\s+(?:video\s+)?limit|7[- ]?day\s+(?:video\s+)?limit|quota\s+(?:exceeded|reached|depleted|limit)|reached\s+your\s+(?:weekly\s+|daily\s+)?limit|out\s+of\s+(?:video\s+)?(?:credits|quota)|rate\s+limit|auto[- ]?generate\s+when\s+(?:quota|limit)\s+resets|视频额度(?:已用完|不足|达到上限|耗尽)|影片額度(?:已用完|不足|達到上限|耗盡)|每周.*视频.*(?:上限|限制|用完|额度)|每週.*(?:影片|視頻).*(?:上限|限制|用完|額度)|本周.*视频.*(?:上限|用完|额度)|本週.*(?:影片|視頻).*(?:上限|用完|額度)|额度(?:已用完|已满|耗尽|达到上限)|額度(?:已用完|已滿|耗盡|達到上限)|本周额度已用完|本週額度已用完|额度恢复后自动生成|주간\s*(?:동영상|비디오)\s*(?:생성\s*)?(?:한도|제한)|동영상\s*생성\s*한도)/i;
+  /(?:(?:動画|ビデオ|利用|使用|生成).{0,12}(?:上限|制限)に(?:達し|到達)|(?:利用枠|クレジット).{0,8}(?:使い切|なくなり|不足)|上限がリセットされたら自動(?:で|的に)生成|video\s+(?:generation\s+)?limit|weekly\s+(?:video\s+)?(?:generation\s+)?limit|daily\s+(?:video\s+)?limit|24[- ]?hour\s+(?:video\s+)?limit|7[- ]?day\s+(?:video\s+)?limit|quota\s+(?:exceeded|reached|depleted|limit)|reached\s+your\s+(?:weekly\s+|daily\s+)?limit|out\s+of\s+(?:video\s+)?(?:credits|quota)|rate\s+limit|auto[- ]?generate\s+when\s+(?:quota|limit)\s+resets|视频额度(?:已用完|不足|达到上限|耗尽)|影片額度(?:已用完|不足|達到上限|耗盡)|每周.*视频.*(?:上限|限制|用完|额度)|每週.*(?:影片|視頻).*(?:上限|限制|用完|額度)|本周.*视频.*(?:上限|用完|额度)|本週.*(?:影片|視頻).*(?:上限|用完|額度)|额度(?:已用完|已满|耗尽|达到上限)|額度(?:已用完|已滿|耗盡|達到上限)|本周额度已用完|本週額度已用完|额度恢复后自动生成|주간\s*(?:동영상|비디오)\s*(?:생성\s*)?(?:한도|제한)|동영상\s*생성\s*한도)/i;
 
 const WEEKLY_VIDEO_LIMIT_RE =
-  /(?:weekly\s+(?:video\s+)?(?:generation\s+)?limit|7[- ]?day\s+(?:video\s+)?(?:generation\s+)?limit|past\s+7\s+days.*video|每周.*视频.*(?:上限|限制|用完|额度)|每週.*(?:影片|視頻).*(?:上限|限制|用完|額度)|本周.*视频.*(?:上限|用完|额度)|本週.*(?:影片|視頻).*(?:上限|用完|額度)|本周额度已用完|本週額度已用完|过去\s*7\s*天.*视频|過去\s*7\s*天.*(?:影片|視頻)|7\s*天后重试|7\s*天後重試|주간\s*(?:동영상|비디오)\s*(?:생성\s*)?(?:한도|제한))/i;
+  /(?:(?:週間|今週|1週間|毎週|週).{0,14}(?:動画|ビデオ).{0,16}(?:上限|制限)|(?:動画|ビデオ).{0,14}(?:週間|今週|1週間|週あたり).{0,10}(?:上限|制限)|過去\s*7\s*日間.{0,16}(?:動画|ビデオ)|weekly\s+(?:video\s+)?(?:generation\s+)?limit|7[- ]?day\s+(?:video\s+)?(?:generation\s+)?limit|past\s+7\s+days.*video|每周.*视频.*(?:上限|限制|用完|额度)|每週.*(?:影片|視頻).*(?:上限|限制|用完|額度)|本周.*视频.*(?:上限|用完|额度)|本週.*(?:影片|視頻).*(?:上限|用完|額度)|本周额度已用完|本週額度已用完|过去\s*7\s*天.*视频|過去\s*7\s*天.*(?:影片|視頻)|7\s*天后重试|7\s*天後重試|주간\s*(?:동영상|비디오)\s*(?:생성\s*)?(?:한도|제한))/i;
 
 export function detectQuotaLimitText(text: string | null | undefined): boolean {
   const s = String(text || "").trim();

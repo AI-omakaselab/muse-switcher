@@ -49,6 +49,95 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Japanese: use fonts with Japanese glyph shapes; short labels break between phrases. */
+:root:lang(ja) {
+  font-family: "Segoe UI", "Yu Gothic UI", "Hiragino Sans", "Meiryo", "Noto Sans CJK JP", sans-serif;
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+
+:root:lang(ja) :is(h1, h2, h3, h4, strong, button, label, .badge, .chip) {
+  word-break: auto-phrase;
+}
+
+/* Japanese labels are longer, so toolbars wrap instead of running off the edge. */
+:root:lang(ja) .subbar {
+  height: auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+}
+
+:root:lang(ja) .subbar .btn.sm {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+:root:lang(ja) .subbar-title {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+:root:lang(ja) .subbar .spacer {
+  min-width: 0;
+}
+
+:root:lang(ja) :is(.subbar, .sidebar, .msg-foot) :is(.btn, .badge) {
+  white-space: nowrap;
+}
+
+:root:lang(ja) .msg-foot {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1140px) {
+  :root:lang(ja) .nav-pill {
+    padding: 5px 8px;
+  }
+
+  :root:lang(ja) .nav-pill svg {
+    display: none;
+  }
+
+  :root:lang(ja) .version-pill {
+    flex-shrink: 0;
+  }
+}
+
+/* Longer names and badges get their own line instead of being squeezed to nothing. */
+:root:lang(ja) .acc-card.compact .acc-name-row,
+:root:lang(ja) .msg-card .msg-head {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+:root:lang(ja) .acc-card.compact .acc-name {
+  flex: 1 1 72px;
+  min-width: 72px;
+}
+
+:root:lang(ja) .msg-card .msg-head > * {
+  white-space: nowrap;
+}
+
+:root:lang(ja) .rv-peer-adder .input {
+  width: auto;
+  min-width: 155px;
+  max-width: 240px;
+}
+
+.brand-pill,
+.relay-trouble-box,
+.relay-diag-card,
+.relay-qr-wrap {
+  flex-shrink: 0;
+}
+
+/* Links inside dialogs need a readable color on the dark theme. */
+:root[data-theme="dark"] a:not([class]) {
+  color: var(--primary);
+}
+
 :root[data-theme="dark"] {
   --chrome-bg: #13151b;
   --chrome-border: #232733;
@@ -2253,6 +2342,16 @@ button {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* Fixed-height dropdowns must not lose their text to the default vertical padding. */
+select.select, select.input {
+  line-height: normal;
+}
+
+select.select[style*="height:"], select.input[style*="height:"] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .input:focus, .textarea:focus, .select:focus {
   outline: none;
   border-color: var(--primary);
@@ -2736,12 +2835,10 @@ button {
   color: var(--text-sub);
   font-size: 12px;
 }
-@media (prefers-color-scheme: dark) {
-  .update-error-banner {
-    background: rgba(248, 81, 73, 0.14);
-    border-color: rgba(248, 81, 73, 0.34);
-    color: #fca5a5;
-  }
+:root[data-theme="dark"] .update-error-banner {
+  background: rgba(248, 81, 73, 0.14);
+  border-color: rgba(248, 81, 73, 0.34);
+  color: #fca5a5;
 }
 
 .release-notes-box {
@@ -5238,4 +5335,21 @@ code {
   .ui-acc-body {
     transition: none !important;
   }
+}
+
+/* Keep the version badge clear of the wider Japanese tabs. */
+@media (max-width: 1220px) {
+  :root:lang(ja) .brand-name {
+    display: none;
+  }
+}
+
+@media (max-width: 1140px) {
+  :root:lang(ja) .nav-pill {
+    padding: 5px 6px;
+  }
+}
+
+:root:lang(ja) #btn-toggle-sidebar {
+  flex-shrink: 0;
 }

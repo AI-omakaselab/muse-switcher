@@ -10,7 +10,7 @@ import {
 test("local-bridge builds system prompt, parses latest valid tool call, and rejects unknown tools", () => {
   const prompt = buildLocalBridgeSystemPrompt(
     { enabled: true, allowedDirs: ["/Users/demo/work"], autoApproveReads: true, allowShell: false },
-    false
+    "zh-CN"
   );
   assert.ok(prompt.includes("/Users/demo/work"));
   assert.ok(prompt.includes("当前未开启"));

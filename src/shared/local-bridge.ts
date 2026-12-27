@@ -1,3 +1,4 @@
+import type { ResolvedLang } from "./types";
 import type { LocalBridgeConfig } from "./types.js";
 
 export type LocalBridgeToolName =
@@ -33,7 +34,8 @@ export function isReadOnlyLocalTool(tool: LocalBridgeToolName): boolean {
   return tool === "fs_list_dir" || tool === "fs_read_file";
 }
 
-export function buildLocalBridgeSystemPrompt(cfg: LocalBridgeConfig, isEn: boolean): string {
+export function buildLocalBridgeSystemPrompt(cfg: LocalBridgeConfig, lang: ResolvedLang): string {
+  const isEn = lang === "en-US" || lang === "ko-KR";
   const dirs = (cfg.allowedDirs || []).map((d) => d.trim()).filter(Boolean);
   const dirList = dirs.length > 0 ? dirs.map((d) => `- ${d}`).join("\n") : "- (none)";
   const shellLine = cfg.allowShell
@@ -43,6 +45,28 @@ export function buildLocalBridgeSystemPrompt(cfg: LocalBridgeConfig, isEn: boole
     : isEn
       ? "- `shell_run`: disabled by user"
       : "- `shell_run`：当前未开启";
+
+  if (lang === "ja-JP") {
+    return [
+      "【Muse Switcher の PC 連携が使えます】",
+      "下の許可フォルダの中に限って、私の PC の操作を頼めます。必要なときは、返信の最後に次の形の指示を1つだけ書いてください：",
+      '<<<MUSE_LOCAL_TOOL {"tool":"fs_list_dir","args":{"path":"フォルダのパス"}} >>>',
+      "",
+      "許可しているフォルダ：",
+      dirList,
+      "",
+      "使えるツール：",
+      '- `fs_list_dir`：`{ "path": "許可フォルダ内のフォルダ" }`（中のファイルを一覧にする）',
+      '- `fs_read_file`：`{ "path": "許可フォルダ内のファイル" }`（テキストを読む）',
+      '- `fs_write_file`：`{ "path": "許可フォルダ内のファイル", "content": "ファイルの全文" }`（書き込む。私の確認が必要）',
+      '- `sys_open_path`：`{ "path": "許可フォルダ内のファイルかフォルダ" }`（いつものアプリで開く）',
+      cfg.allowShell
+        ? '- `shell_run`：`{ "command": "実行するコマンド", "cwd": "許可フォルダ内の作業フォルダ" }`（毎回、私の確認が必要）'
+        : "- `shell_run`：今は使えません",
+      "",
+      "決まり：`<<<MUSE_LOCAL_TOOL ... >>>` は1回の返信に1つまで。`[LOCAL_TOOL_RESULT]` が届くのを待ってから続けてください。",
+    ].join("\n");
+  }
 
   if (isEn) {
     return [

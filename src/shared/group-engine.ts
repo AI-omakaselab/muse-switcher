@@ -68,6 +68,8 @@ export function parseAtMentions(
       after.startsWith("全体成员") ||
       after.startsWith("全体") ||
       after.startsWith("所有人") ||
+      after.startsWith("全員") ||
+      after.startsWith("みんな") ||
       (startsWithIgnoreCase(after, "all") !== null && !isAsciiAlnum(after[3]))
     ) {
       mentionAll = true;
@@ -114,7 +116,7 @@ export function stripRoutingMentions(
   content: string,
   eligibleMembers: EligibleMember[]
 ): string {
-  const aliases = [...eligibleMembers.map((m) => m.alias), "全体成员", "全体", "所有人", "all", "muse", "api", "cli"].sort(
+  const aliases = [...eligibleMembers.map((m) => m.alias), "全体成员", "全体", "所有人", "全員", "みんな", "all", "muse", "api", "cli"].sort(
     (a, b) => b.length - a.length
   );
 

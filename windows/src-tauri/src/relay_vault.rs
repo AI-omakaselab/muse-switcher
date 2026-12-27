@@ -323,11 +323,12 @@ pub fn build_account_vault_documents(
 
   let trimmed_soul = soul_md.trim();
   let soul_body = if trimmed_soul.is_empty() {
-    format!(
+    lfmt!(
       "# Soul · {}\n\n- 账号别名：{}\n- 备注：{}\n- 角色定位：通用 AI 协作助手（可在 Muse Switcher 共享接力库中自定义人设与长期记忆）\n",
+      "# Soul · {}\n\n- アカウント名：{}\n- メモ：{}\n- 役割：何でも手伝うAIアシスタント（性格や長く覚えておくことは、Muse Switcher の「共有の記憶」で変えられます）\n",
       account.alias,
       account.alias,
-      if account.note.is_empty() { "无" } else { &account.note }
+      if account.note.is_empty() { crate::ui_lang::l("无", "なし") } else { &account.note }
     )
   } else {
     format!("{trimmed_soul}\n")
@@ -398,7 +399,7 @@ pub fn build_account_vault_documents(
     account.alias,
     account.id,
     if conv_body.is_empty() {
-      "_暂无最近会话摘录（打开该账号页面后再次备份可自动抓取最新对话进度）。_".to_string()
+      crate::ui_lang::l("_暂无最近会话摘录（打开该账号页面后再次备份可自动抓取最新对话进度）。_", "_最近の会話はまだありません（このアカウントの画面を開いてからもう一度バックアップすると、最新の会話が自動で入ります）。_").to_string()
     } else {
       truncate_chars(conv_body, 8000)
     }
@@ -422,39 +423,39 @@ pub fn build_peer_share_prompt(
   tasks: Option<&str>,
 ) -> String {
   let mut sections = vec![
-    format!("【跨账号共享记忆同步 · 来源：{source_alias}】"),
-    "请先吸收以下来自协作账号的最新共享档案，再结合当前会话继续执行任务：".to_string(),
+    lfmt!("【跨账号共享记忆同步 · 来源：{source_alias}】", "【アカウント間の記憶の共有・共有元：{source_alias}】"),
+    crate::ui_lang::l("请先吸收以下来自协作账号的最新共享档案，再结合当前会话继续执行任务：", "ほかのアカウントから共有された最新の記録です。まず読んで、この会話の内容と合わせて作業を続けてください：").to_string(),
     String::new(),
   ];
   if rule.include_soul {
     if let Some(s) = soul.map(str::trim).filter(|s| !s.is_empty()) {
-      sections.push("## 1. 共享人设与记忆 (soul.md)".into());
+      sections.push(crate::ui_lang::l("## 1. 共享人设与记忆 (soul.md)", "## 1. 役割と記憶 (soul.md)").into());
       sections.push(truncate_chars(s, 2800));
       sections.push(String::new());
     }
   }
   if rule.include_skills {
     if let Some(s) = skills.map(str::trim).filter(|s| !s.is_empty()) {
-      sections.push("## 2. 共享技能清单 (skills.md)".into());
+      sections.push(crate::ui_lang::l("## 2. 共享技能清单 (skills.md)", "## 2. スキルの一覧 (skills.md)").into());
       sections.push(truncate_chars(s, 2800));
       sections.push(String::new());
     }
   }
   if rule.include_agents {
     if let Some(s) = agents.map(str::trim).filter(|s| !s.is_empty()) {
-      sections.push("## 3. 共享 Agent 与指令 (agents.md)".into());
+      sections.push(crate::ui_lang::l("## 3. 共享 Agent 与指令 (agents.md)", "## 3. エージェントと指示文 (agents.md)").into());
       sections.push(truncate_chars(s, 1800));
       sections.push(String::new());
     }
   }
   if rule.include_tasks {
     if let Some(s) = tasks.map(str::trim).filter(|s| !s.is_empty()) {
-      sections.push("## 4. 最新任务进度 (tasks.md)".into());
+      sections.push(crate::ui_lang::l("## 4. 最新任务进度 (tasks.md)", "## 4. 作業の進み具合 (tasks.md)").into());
       sections.push(truncate_chars(s, 4000));
       sections.push(String::new());
     }
   }
-  sections.push("请简短确认你已接收到以上共享上下文，并准备接手或协同推进下一步工作。".into());
+  sections.push(crate::ui_lang::l("请简短确认你已接收到以上共享上下文，并准备接手或协同推进下一步工作。", "上の内容を受け取ったことを短く伝えて、続きの作業に備えてください。").into());
   sections.join("\n")
 }
 
@@ -474,13 +475,14 @@ pub fn build_emergency_handoff_markdown(
   let s_soul = soul_md.trim();
   let s_skills = skills_summary.trim();
   let s_conv = conversation_context.trim();
-  format!(
+  lfmt!(
     "---\ntaskId: {task_id}\nsourceAccountId: {source_account_id}\nsourceAccountAlias: {safe_alias}\ntargetAccountId: {}\ncreatedAtMs: {created_at_ms}\ncreatedAt: {}\nreason: {safe_reason}\n---\n\n# 紧急任务接力包 · 来自「{safe_alias}」\n\n> 触发原因：{safe_reason}\n\n## 账号人设与原则 (soul.md)\n{}\n\n## 关联技能 (skills)\n{}\n\n## 当前任务上下文与未完成进度\n{}\n\n---\n请作为接棒账号立即无缝承接上述未完成任务，从断点处继续推进并直接输出下一步进展。\n",
+    "---\ntaskId: {task_id}\nsourceAccountId: {source_account_id}\nsourceAccountAlias: {safe_alias}\ntargetAccountId: {}\ncreatedAtMs: {created_at_ms}\ncreatedAt: {}\nreason: {safe_reason}\n---\n\n# 緊急の引き継ぎ・引き継ぎ元「{safe_alias}」\n\n> 理由：{safe_reason}\n\n## 役割と方針 (soul.md)\n{}\n\n## 使うスキル (skills)\n{}\n\n## 今の作業の内容と残り\n{}\n\n---\n上の途中の作業を引き継ぎ、止まったところから続けて、次の結果をそのまま出してください。\n",
     target_account_id.unwrap_or(""),
     format_utc_iso(created_at_ms),
-    if s_soul.is_empty() { "_未配置自定义 soul.md_".into() } else { truncate_chars(s_soul, 2400) },
-    if s_skills.is_empty() { "_无附加技能_".into() } else { truncate_chars(s_skills, 2000) },
-    if s_conv.is_empty() { "_未抓取到正文，请根据提示继续执行_".into() } else { truncate_chars(s_conv, 6000) },
+    if s_soul.is_empty() { crate::ui_lang::l("_未配置自定义 soul.md_", "_soul.md は設定されていません_").into() } else { truncate_chars(s_soul, 2400) },
+    if s_skills.is_empty() { crate::ui_lang::l("_无附加技能_", "_追加のスキルはありません_").into() } else { truncate_chars(s_skills, 2000) },
+    if s_conv.is_empty() { crate::ui_lang::l("_未抓取到正文，请根据提示继续执行_", "_本文を取得できませんでした。わかる範囲で続けてください_").into() } else { truncate_chars(s_conv, 6000) },
   )
 }
 
@@ -530,7 +532,7 @@ pub fn parse_emergency_task_markdown(file_name: &str, raw: &str, status: &str) -
       .get("sourceAccountAlias")
       .filter(|s| !s.is_empty())
       .cloned()
-      .unwrap_or_else(|| "外部投递".into()),
+      .unwrap_or_else(|| crate::ui_lang::l("外部投递", "外部から追加").into()),
     target_account_id: target_id,
     title: heading,
     created_at_ms: meta

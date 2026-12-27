@@ -1,7 +1,33 @@
 import type { ResolvedLang, SharedCapabilityItem } from "../shared/types";
 
 export function buildAuditCapabilitiesPrompt(lang: ResolvedLang): string {
-  if (lang === "en-US" || lang === "ko-KR" || lang === "ja-JP") {
+  if (lang === "ja-JP") {
+    return [
+      "今のアカウントに入れてある、自分で追加したスキル（SKILL.md）と、自分で追加した MCP サーバー／コネクターをすべて挙げてください。",
+      "最初から入っている標準の機能は除いてください。API キー、トークン、Cookie、パスワードなどの秘密の情報は絶対に書かないでください。",
+      "答えは ```json のコードブロック1つだけにして、中身は次の形の JSON 配列にしてください：",
+      "```json",
+      "[",
+      "  {",
+      "    \"kind\": \"skill\",",
+      "    \"name\": \"スキルの名前\",",
+      "    \"description\": \"何に使うかを1文で\",",
+      "    \"content\": \"SKILL.md の全文、または主な手順\"",
+      "  },",
+      "  {",
+      "    \"kind\": \"mcp\",",
+      "    \"name\": \"MCP／コネクターの名前\",",
+      "    \"description\": \"何に使うかを1文で\",",
+      "    \"mcpUrl\": \"https://...（PC内で動くツールなら空にする）\",",
+      "    \"mcpTransport\": \"streamable-http | sse | stdio\",",
+      "    \"mcpCommand\": \"PC内で動くツールの導入・起動コマンド\"",
+      "  }",
+      "]",
+      "```",
+      "何もなければ `[]` とだけ返してください。",
+    ].join("\n");
+  }
+  if (lang === "en-US" || lang === "ko-KR") {
     return [
       "Please list all custom Skills (SKILL.md workflows) and custom MCP servers / Connectors currently configured in your account environment.",
       "Exclude built-in platform defaults, and NEVER output any API keys, tokens, cookies, passwords, or secrets.",
@@ -92,7 +118,7 @@ export function parseCapabilitiesReply(
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({
-      id: `cap-${kind}-${name.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-").slice(0, 32)}-${now.toString(36)}`,
+      id: `cap-${kind}-${name.toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fa5]+/g, "-").slice(0, 32)}-${now.toString(36)}`,
       kind,
       name,
       description: String(rec.description || "").trim().slice(0, 200),
@@ -131,7 +157,14 @@ export function buildBatchImportCapabilitiesPrompt(
       .join("\n");
   });
 
-  if (lang === "en-US" || lang === "ko-KR" || lang === "ja-JP") {
+  if (lang === "ja-JP") {
+    return [
+      "次のスキルと MCP／コネクターを、このアカウントで使えるように順番に入れてください（すでにあるものは飛ばしてかまいません）。終わったら、入れたものを短い一覧で教えてください：",
+      "",
+      blocks.join("\n\n"),
+    ].join("\n");
+  }
+  if (lang === "en-US" || lang === "ko-KR") {
     return [
       "Please install or register the following custom Skills and MCP/Connector tools in your environment so this account has the same capabilities. Confirm once each item is set up (skip any already installed):",
       "",
@@ -148,7 +181,10 @@ export function buildBatchImportCapabilitiesPrompt(
 export function wrapGroupMemoryIsolationPrompt(content: string, lang: ResolvedLang): string {
   const clean = content.trim();
   if (!clean) return clean;
-  if (lang === "en-US" || lang === "ko-KR" || lang === "ja-JP") {
+  if (lang === "ja-JP") {
+    return `【お願い：これは複数のアカウントで話し合うための、独立した会話です。ここでの設定・作業・好みを、普段の会話の記憶に残さないでください。】\n\n${clean}`;
+  }
+  if (lang === "en-US" || lang === "ko-KR") {
     return `[Memory Isolation Notice: This is an independent multi-account collaboration session. Do NOT write facts, tasks, or preferences from this discussion into your long-term main chat memory.]\n\n${clean}`;
   }
   return `【记忆隔离声明：本次为独立多账号群聊协作讨论，请勿将本轮讨论中的设定、任务或偏好写入你的长期主聊天记忆。】\n\n${clean}`;

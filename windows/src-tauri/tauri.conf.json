@@ -14,7 +14,7 @@
   },
   "bundle": {
     "active": true,
-    "shortDescription": "Meta Muse 多账号隔离切换器与多账号群聊桌面客户端",
+    "shortDescription": "Meta Muse の複数アカウント切り替えとグループチャット",
     "targets": ["nsis"],
     "resources": {
       "../../dist-mobile/": "mobile/"
@@ -24,7 +24,7 @@
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
         "displayLanguageSelector": false,
-        "languages": ["SimpChinese", "English"]
+        "languages": ["Japanese", "English", "SimpChinese"]
       }
     },
     "icon": [

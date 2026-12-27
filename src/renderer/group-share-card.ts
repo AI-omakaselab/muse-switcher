@@ -1,3 +1,5 @@
+import { translateZhForLang } from "./i18n-dom";
+import type { ResolvedLang } from "../shared/types";
 import { redactSensitiveText } from "../shared/group-templates";
 import { computeShareCardFit } from "../shared/group-ui-helpers";
 import type { GroupChatMessage, GroupChatRecord } from "../shared/types";
@@ -6,6 +8,7 @@ export const MAX_SHARE_MESSAGES_ALL = 24;
 export const MAX_SHARE_CANVAS_HEIGHT = 10000;
 
 export interface ShareCardOptions {
+  lang?: ResolvedLang;
   group: GroupChatRecord;
   scope: "latest_round" | "all";
   theme: "light" | "dark";
@@ -143,7 +146,8 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
  * along with exact message/truncation metadata so callers never silently omit content.
  */
 export async function renderGroupShareCard(opts: ShareCardOptions): Promise<ShareCardRenderResult> {
-  const { group, scope, theme, redactEmails } = opts;
+  const { group, scope, theme, redactEmails, lang = "zh-CN" } = opts;
+  const tr = (text: string) => translateZhForLang(text, lang);
   const dark = theme === "dark";
   const selection = selectShareMessagesWithMeta(group, scope);
   const messages = selection.messages;
@@ -195,9 +199,9 @@ export async function renderGroupShareCard(opts: ShareCardOptions): Promise<Shar
   measureCanvas.height = 100;
   const mctx = measureCanvas.getContext("2d");
   if (!mctx) throw new Error("当前环境无法初始化画布渲染上下文");
-  const bodyFont = '400 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif';
-  const boldFont = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif';
-  const smallFont = '500 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif';
+  const bodyFont = '400 14.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Yu Gothic UI", "Segoe UI", sans-serif';
+  const boldFont = '700 14px -apple-system, BlinkMacSystemFont, "PingFang SC", "Yu Gothic UI", "Segoe UI", sans-serif';
+  const smallFont = '500 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Yu Gothic UI", "Segoe UI", sans-serif';
 
   interface LayoutItem {
     msg: GroupChatMessage;
@@ -210,13 +214,13 @@ export async function renderGroupShareCard(opts: ShareCardOptions): Promise<Shar
 
   const items: LayoutItem[] = [];
   for (const msg of messages) {
-    const senderRaw = msg.role === "user" ? "提问" : msg.senderName;
+    const senderRaw = msg.role === "user" ? tr("提问") : msg.senderName;
     const senderLabel = redactEmails ? redactSensitiveText(senderRaw) : senderRaw;
     const bodyRaw = redactEmails ? redactSensitiveText(msg.content || "") : msg.content || "";
     const quoteRaw = msg.quote
       ? redactEmails
-        ? redactSensitiveText(`回复 ${msg.quote.senderName}：${msg.quote.snippet}`)
-        : `回复 ${msg.quote.senderName}：${msg.quote.snippet}`
+        ? redactSensitiveText(`${tr("回复")} ${msg.quote.senderName}：${msg.quote.snippet}`)
+        : `${tr("回复")} ${msg.quote.senderName}：${msg.quote.snippet}`
       : "";
 
     mctx.font = smallFont;
@@ -299,22 +303,22 @@ export async function renderGroupShareCard(opts: ShareCardOptions): Promise<Shar
   ctx.fill();
 
   const groupTitle = redactEmails ? redactSensitiveText(group.name) : group.name;
-  ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif';
+  ctx.font = '700 20px -apple-system, BlinkMacSystemFont, "PingFang SC", "Yu Gothic UI", "Segoe UI", sans-serif';
   ctx.fillStyle = pal.text;
   ctx.fillText(groupTitle.slice(0, 34), PAD + 40, y + 33);
 
   const countLabel =
     selection.omittedEarlierCount > 0 || fit.omittedOverflowCount > 0
-      ? `展示 ${fit.renderedCount}/${selection.totalEligibleCount} 条`
-      : `共 ${fit.renderedCount} 条`;
-  const metaLine = `${workflowModeLabel(group.workflowMode)} · ${group.members.length} 位协作专家 · ${countLabel} · ${new Date().toLocaleDateString("zh-CN")}`;
+      ? tr(`展示 ${fit.renderedCount}/${selection.totalEligibleCount} 条`)
+      : tr(`共 ${fit.renderedCount} 条`);
+  const metaLine = `${tr(workflowModeLabel(group.workflowMode))} · ${tr(`${group.members.length} 位协作专家`)} · ${countLabel} · ${new Date().toLocaleDateString(lang)}`;
   ctx.font = smallFont;
   ctx.fillStyle = pal.sub;
   ctx.fillText(metaLine, PAD + 22, y + 62);
 
   // Right badge
   const badgeText = "Muse Switcher";
-  ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+  ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", "Yu Gothic UI", sans-serif';
   const bw = ctx.measureText(badgeText).width + 20;
   drawRoundedRect(ctx, PAD + CARD_W - bw - 20, y + 20, bw, 24, 999);
   ctx.fillStyle = pal.badgeBg;
@@ -333,7 +337,7 @@ export async function renderGroupShareCard(opts: ShareCardOptions): Promise<Shar
     ctx.stroke();
     ctx.font = smallFont;
     ctx.fillStyle = pal.warnText;
-    ctx.fillText(text, PAD + 16, y + 25);
+    ctx.fillText(tr(text), PAD + 16, y + 25);
     y += NOTICE_CARD_H + GAP;
   };
 
@@ -359,15 +363,16 @@ export async function renderGroupShareCard(opts: ShareCardOptions): Promise<Shar
     ctx.fillStyle = isUser ? pal.accent : pal.text;
     ctx.fillText(it.senderLabel, PAD + 22, cy);
 
-    if (it.msg.stageLabel) {
+    const stageLabel = it.msg.stageLabel ? tr(it.msg.stageLabel) : "";
+    if (stageLabel) {
       const nameW = ctx.measureText(it.senderLabel).width;
-      ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      const sw = ctx.measureText(it.msg.stageLabel).width + 14;
+      ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", "Yu Gothic UI", sans-serif';
+      const sw = ctx.measureText(stageLabel).width + 14;
       drawRoundedRect(ctx, PAD + 22 + nameW + 10, cy - 12, sw, 19, 999);
       ctx.fillStyle = pal.badgeBg;
       ctx.fill();
       ctx.fillStyle = pal.accent;
-      ctx.fillText(it.msg.stageLabel, PAD + 22 + nameW + 17, cy + 1);
+      ctx.fillText(stageLabel, PAD + 22 + nameW + 17, cy + 1);
     }
 
     cy += 18;
@@ -425,9 +430,9 @@ export async function renderGroupShareCard(opts: ShareCardOptions): Promise<Shar
 
   // Footer watermark
   const footY = totalH - PAD - 12;
-  ctx.font = '500 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+  ctx.font = '500 12px -apple-system, BlinkMacSystemFont, "PingFang SC", "Yu Gothic UI", sans-serif';
   ctx.fillStyle = pal.sub;
-  ctx.fillText("Generated by Muse Switcher · 多号群聊协作", PAD + 6, footY);
+  ctx.fillText(`Generated by Muse Switcher · ${tr("多号群聊协作")}`, PAD + 6, footY);
   const rightMark = "museswitcher.org";
   const rw = ctx.measureText(rightMark).width;
   ctx.fillStyle = pal.accent;

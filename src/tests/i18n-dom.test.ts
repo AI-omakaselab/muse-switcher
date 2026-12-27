@@ -114,3 +114,70 @@ test("language selection honors Japanese", async () => {
     else Reflect.deleteProperty(globalThis, "navigator");
   }
 });
+
+test("Japanese translates labels assembled from known parts and leaves user text alone", () => {
+  assert.equal(translateZhToJa("❌ 请先输入中继地址"), "❌ 先に中継アドレスを入力してください");
+  assert.equal(translateZhToJa("待登录账号 2"), "未ログインのアカウント 2");
+  assert.equal(translateZhToJa("下载失败：未知错误"), "ダウンロードできませんでした：原因不明のエラー");
+  assert.equal(translateZhToJa("一段用户自己写的内容 · 备注"), "一段用户自己写的内容 · 备注");
+});
+
+test("every Japanese UI string is free of simplified-only characters", () => {
+  const simplified = /[们这说设边发开关删对话时务误连网络额图视频级权请单处过运账贴终检测签显样经给续线约证评识词试该详语调输达进远为个仅无动择获导备协启载您吗隐邮钥]/;
+  for (const value of Object.values(EXACT_PHRASES_JA)) {
+    if (/[\u3040-\u30ff]/.test(value)) assert.doesNotMatch(value.replace(/[連運過]/g, ""), simplified, value);
+  }
+});
+
+test("shipped skills, templates and the sample plugin all have Japanese text", async () => {
+  const { BUILTIN_SKILL_PRESETS, SAMPLE_CUSTOM_PLUGIN_MANIFEST } = await import("../shared/skills-plugins");
+  const { GROUP_SCENARIO_TEMPLATES } = await import("../shared/group-templates");
+  const visit = (v: unknown): void => {
+    if (typeof v === "string") assert.equal(hasJaTranslation(v), true, v);
+    else if (v && typeof v === "object") Object.values(v).forEach(visit);
+  };
+  visit(BUILTIN_SKILL_PRESETS);
+  visit(GROUP_SCENARIO_TEMPLATES);
+  visit(JSON.parse(SAMPLE_CUSTOM_PLUGIN_MANIFEST));
+});
+
+test("phone companion switches to Japanese text without touching user text", async () => {
+  const { toJapanese } = await import("../mobile/i18n-ja");
+  assert.equal(toJapanese(" 发送 "), " 送信 ");
+  assert.equal(toJapanese("共 3 个空间 · 点击同步网页"), "スペース 3 個 · 押すと開きます");
+  assert.equal(toJapanese("随便写的一句话"), "随便写的一句话");
+});
+
+test("Japanese account notices are detected without reacting to ordinary sentences", async () => {
+  const { detectAccountRestrictionText } = await import("../shared/safety-hygiene");
+  assert.equal(detectAccountRestrictionText("あなたのアカウントは一時的に制限されています").restricted, true);
+  assert.equal(detectAccountRestrictionText("あなたのアカウントは停止されていません").restricted, false);
+  assert.equal(detectAccountRestrictionText("銀行口座の開設では、手続きを続けるには本人確認が必要です。").restricted, false);
+});
+
+test("auto-approval treats risky Japanese requests as dangerous", async () => {
+  const { readFileSync } = await import("node:fs");
+  const source = readFileSync("windows/src-tauri/src/muse_scripts.rs", "utf8");
+  const pick = (name: string): RegExp => {
+    const m = source.match(new RegExp(`const ${name} = /(.*)/i;`));
+    assert.ok(m, name);
+    return new RegExp(m[1], "i");
+  };
+  const danger = ["ACCOUNT_SAFETY_RE", "NETWORK_PRIVACY_RE", "MODAL_DESTRUCTIVE_RE"].map(pick);
+  const isDanger = (text: string) => danger.some((re) => re.test(text));
+  for (const text of [
+    "サブスクを解約しようとしています。許可しますか？", "注文を確定する許可を求めています", "カードで払います。許可しますか？",
+    "口座からお金を移動します", "予定を友だちに送ろうとしています", "家族にカレンダーの予定を送る許可", "田中さんからの招待を承認しますか？",
+    "個人情報を共有する許可", "他の参加者と共有します", "ファイルを消す許可", "データを全部消します", "ゴミ箱に移動します",
+    "アンインストールします", "上書きして保存します", "投稿を公開します", "ログアウトします", "パスワードを変更します",
+    "チケットを買います", "ホテルを予約します", "予約を確定する", "yamada@example.com にメールを送信します", "上司にメッセージを送ります", "予定をキャンセルする",
+    "パスワードを変えます", "有料プランに申し込みます", "5,000円を寄付します", "株を売却します", "フォルダの中身を空にします",
+  ]) assert.equal(isDanger(text), true, text);
+  for (const text of ["天気のサイトを開く許可を求めています", "ファイルを読み取ります。許可しますか？", "検索を実行しますか？", "公開しているページを読み取る許可", "注文履歴を読み取ります", "Muse 请求访问 example.com，是否允许？ 取消 允许一次"]) {
+    assert.equal(isDanger(text), false, text);
+  }
+  assert.equal(pick("SINGLE_APPROVE_BTN_RE").test("1 回だけ許可"), true);
+  assert.equal(pick("ALWAYS_APPROVE_BTN_RE").test("このサイトを常に許可"), true);
+  assert.equal(pick("SINGLE_APPROVE_BTN_RE").test("許可しない"), false);
+  assert.equal(pick("APPROVE_BTN_RE").test("許可しない"), false);
+});

@@ -207,7 +207,9 @@ impl AppManager {
     let skills_dir = base.join("skills");
     let _ = fs::create_dir_all(&skills_dir);
     let store_path = base.join("muse-switcher-store.json");
-    let store = load_store(&store_path);
+    crate::ui_lang::load(&base);
+    let mut store = load_store(&store_path);
+    crate::ui_lang::localize_presets(&mut store);
     let usage_tracker = Arc::new(crate::usage::UsageTracker::new(&base));
     let muse_code_proxy = Arc::new(crate::muse_code_proxy::MuseCodeProxyServer::new(
       Arc::clone(&usage_tracker),
@@ -1585,13 +1587,13 @@ impl AppManager {
     st.last_notified_at_ms.insert(throttle_key, now);
     let (title, body) = if is_auth {
       (
-        "Muse 等待授权确认".to_string(),
-        format!("{alias} 需要你前往页面点击确认"),
+        crate::ui_lang::l("Muse 等待授权确认", "Muse が許可を待っています").to_string(),
+        lfmt!("{alias} 需要你前往页面点击确认", "{alias} の画面を開いて、確認ボタンを押してください"),
       )
     } else {
       (
-        "Muse 任务已完成".to_string(),
-        format!("{alias} 已完成当前回复"),
+        crate::ui_lang::l("Muse 任务已完成", "Muse の作業が終わりました").to_string(),
+        lfmt!("{alias} 已完成当前回复", "{alias} の返事が終わりました"),
       )
     };
     Some((title, body))
@@ -1991,12 +1993,47 @@ impl AppManager {
         Ok(json!({ "freed": freed, "warmCount": warm_count }))
       }
 
+      "setUiLanguage" => {
+        let lang = arg0.as_str().unwrap_or("");
+        let (switched, changed) = {
+          let mut st = self.inner.lock().await;
+          let switched = crate::ui_lang::set(&st.user_data_dir, lang);
+          (switched, crate::ui_lang::localize_presets(&mut st.store))
+        };
+        if switched {
+          crate::refresh_tray_menu(app);
+        }
+        if changed {
+          self.persist_and_emit(app).await;
+        }
+        if switched || changed {
+          self.sync_plugins_to_all(app).await;
+        }
+        Ok(json!({ "ok": true }))
+      }
+
+      "confirmDialog" => {
+        let text = arg0.as_str().unwrap_or("").to_string();
+        let mut dialog = rfd::MessageDialog::new()
+          .set_level(rfd::MessageLevel::Warning)
+          .set_title("Muse Switcher")
+          .set_description(&text)
+          .set_buttons(rfd::MessageButtons::OkCancel);
+        if let Some(win) = app.get_window("main") {
+          dialog = dialog.set_parent(&win);
+        }
+        let ok = tokio::task::spawn_blocking(move || dialog.show() == rfd::MessageDialogResult::Ok)
+          .await
+          .map_err(|e| e.to_string())?;
+        Ok(json!(ok))
+      }
+
       "sendTestNotification" => {
         match app
           .notification()
           .builder()
-          .title("Muse Switcher 测试通知")
-          .body("Windows 系统桌面通知已正常工作，后台任务完成或等待授权时会在这里提醒你。")
+          .title(crate::ui_lang::l("Muse Switcher 测试通知", "Muse Switcher の通知テスト"))
+          .body(crate::ui_lang::l("Windows 系统桌面通知已正常工作，后台任务完成或等待授权时会在这里提醒你。", "通知は正しく動いています。作業が終わったときや、許可を待っているときにここでお知らせします。"))
           .show()
         {
           Ok(_) => Ok(json!({ "ok": true })),
@@ -2518,7 +2555,7 @@ impl AppManager {
             .filter_map(|m| {
               let role_raw = m.get("role").and_then(|r| r.as_str()).unwrap_or("message");
               let role = match role_raw {
-                "user" => "用户",
+                "user" => crate::ui_lang::l("用户", "ユーザー"),
                 "assistant" => "Muse",
                 other => other,
               };
@@ -2545,8 +2582,9 @@ impl AppManager {
           self.pick_best_quota_locked(&st, st.active_account_id.as_deref())
         }
         .ok_or("暂无其他可用账号可接力续聊")?;
-        let handoff = format!(
-          "请承接以下上文继续帮我处理（这是刚从另一个 Muse 账号交接过来的对话上下文）：\n\n{excerpt}\n\n请简要确认已理解上下文，然后等待我的下一步指令。"
+        let handoff = lfmt!(
+          "请承接以下上文继续帮我处理（这是刚从另一个 Muse 账号交接过来的对话上下文）：\n\n{excerpt}\n\n请简要确认已理解上下文，然后等待我的下一步指令。",
+          "次の会話の続きを手伝ってください（別の Muse アカウントから引き継いだ会話です）：\n\n{excerpt}\n\n内容を理解したことを短く伝えて、次の指示を待ってください。"
         );
         if let Ok(mut cb) = arboard::Clipboard::new() {
           let _ = cb.set_text(handoff.clone());
@@ -2869,7 +2907,7 @@ impl AppManager {
       "pickRelayVaultFolder" => {
         let picked = tokio::task::spawn_blocking(|| {
           rfd::FileDialog::new()
-            .set_title("选择共享记忆库同步目录")
+            .set_title(crate::ui_lang::l("选择共享记忆库同步目录", "共有の記憶に使うフォルダを選ぶ"))
             .pick_folder()
             .map(|p| p.to_string_lossy().to_string())
         })
@@ -3482,7 +3520,7 @@ impl AppManager {
       "pickLocalBridgeDir" => {
         let picked = tokio::task::spawn_blocking(|| {
           rfd::FileDialog::new()
-            .set_title("选择允许 Muse 本机电脑桥接访问的白名单目录")
+            .set_title(crate::ui_lang::l("选择允许 Muse 本机电脑桥接访问的白名单目录", "Muse に使わせてよいPCのフォルダを選ぶ"))
             .pick_folder()
             .map(|p| p.to_string_lossy().to_string())
         })
@@ -3533,13 +3571,13 @@ impl AppManager {
           .get("title")
           .and_then(|v| v.as_str())
           .filter(|s| !s.trim().is_empty())
-          .unwrap_or("Muse 对话导出");
+          .unwrap_or(crate::ui_lang::l("Muse 对话导出", "Muse の会話"));
         let url = val
           .get("url")
           .and_then(|v| v.as_str())
           .filter(|s| !s.trim().is_empty())
           .unwrap_or("https://muse.ai/");
-        let mut md = format!("# {title}\n\n- 页面：{url}\n\n---\n\n");
+        let mut md = lfmt!("# {title}\n\n- 页面：{url}\n\n---\n\n", "# {title}\n\n- ページ：{url}\n\n---\n\n");
         for (role, txt) in &clean_msgs {
           md.push_str(&format!("### {role}\n\n{txt}\n\n"));
         }
@@ -4987,7 +5025,7 @@ impl AppManager {
         }
       }
       for sk in payload.skills {
-        if !st.store.skills.iter().any(|x| x.slug == sk.slug) {
+        if !st.store.skills.iter().any(|x| x.slug == sk.slug || x.id == sk.id) {
           st.store.skills.push(sk);
           s.merged_skills += 1;
         }
@@ -5027,6 +5065,7 @@ impl AppManager {
         }
       }
     }
+    crate::ui_lang::localize_presets(&mut self.inner.lock().await.store);
     self.sync_plugins_to_all(app).await;
     s
   }
@@ -5134,7 +5173,7 @@ impl AppManager {
   ) -> String {
     let base = content.trim();
     let text = if base.is_empty() && has_attachments {
-      "请查看并分析附图内容。"
+      crate::ui_lang::l("请查看并分析附图内容。", "添付した画像を見て、内容を分析してください。")
     } else {
       base
     };
@@ -5142,8 +5181,8 @@ impl AppManager {
       let snip: String = q.snippet.trim().chars().take(320).collect();
       if !snip.is_empty() {
         let who = q.sender_name.trim();
-        let label = if who.is_empty() { "历史消息" } else { who };
-        return format!("[引用「{label}」的发言]\n{snip}\n\n{text}");
+        let label = if who.is_empty() { crate::ui_lang::l("历史消息", "過去のメッセージ") } else { who };
+        return lfmt!("[引用「{label}」的发言]\n{snip}\n\n{text}", "[「{label}」の発言を引用]\n{snip}\n\n{text}");
       }
     }
     text.to_string()
@@ -6439,10 +6478,11 @@ impl AppManager {
         let media_note = if relayed_media.is_empty() {
           String::new()
         } else {
-          format!("\n[已自动附带前序成员生成的 {} 张图片]", relayed_media.len())
+          lfmt!("\n[已自动附带前序成员生成的 {} 张图片]", "\n[前のメンバーが作った画像 {} 枚を自動で添付しました]", relayed_media.len())
         };
-        let handoff = format!(
+        let handoff = lfmt!(
           "前序成员「{}」向你接力：{}\n---\n{}\n---\n原始问题：{}",
+          "前のメンバー「{}」からの引き継ぎです：{}\n---\n{}\n---\n元の質問：{}",
           res_m.alias,
           media_note,
           res_reply.chars().take(3200).collect::<String>(),
@@ -7559,7 +7599,7 @@ impl AppManager {
         let host = wv.url().ok().and_then(|u| u.host_str().map(String::from)).unwrap_or_else(|| "muse.ai".into());
         let adapter = resolve_adapter_for_host(&overrides, &host);
         let job_id = format!("relay_{}", &uuid::Uuid::new_v4().to_string()[..8]);
-        let prompt_to_send = if text.is_empty() { "请查看这张图片。" } else { text };
+        let prompt_to_send = if text.is_empty() { crate::ui_lang::l("请查看这张图片。", "この画像を見てください。") } else { text };
         let send_js = muse_scripts::build_group_send_js(&adapter, &job_id, prompt_to_send, &attachments);
         let mut ok_sent = false;
         let mut last_err = "发送失败，请确认账号已登录且页面加载完成".to_string();
@@ -8107,14 +8147,15 @@ impl AppManager {
                     let tail: Vec<String> = arr[start..]
                       .iter()
                       .map(|m| {
-                        let role = if m.get("role").and_then(|v| v.as_str()) == Some("user") { "用户" } else { "Muse" };
+                        let role = if m.get("role").and_then(|v| v.as_str()) == Some("user") { crate::ui_lang::l("用户", "ユーザー") } else { "Muse" };
                         let txt: String = m.get("content").and_then(|v| v.as_str()).unwrap_or("").chars().take(600).collect();
                         format!("[{role}] {txt}")
                       })
                       .collect();
                     if !tail.is_empty() {
-                      let prompt = format!(
+                      let prompt = lfmt!(
                         "以下是我在上一个账号刚聊到一半的对话背景，请直接衔接继续：\n\n{}\n\n请先确认已理解上下文，准备继续下一步。",
+                        "前のアカウントで途中まで話していた内容です。このまま続けてください：\n\n{}\n\nまず内容を理解したことを伝えて、続きに備えてください。",
                         tail.join("\n")
                       );
                       if let Ok(dest_lbl) = self.ensure_account_view(app, &best.id, false).await {

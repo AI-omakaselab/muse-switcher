@@ -14,7 +14,7 @@ export function slugifySkillName(name: string): string {
   const cleaned = name
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\u4e00-\u9fa5_-]+/g, "-")
+    .replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fa5_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return cleaned.slice(0, 32) || "skill";
 }

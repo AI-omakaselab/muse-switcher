@@ -341,40 +341,41 @@ export function filterGroupMessagesByQuery(
  */
 export function exportGroupChatToMarkdown(
   group: GroupChatRecord,
-  opts?: { redact?: boolean }
+  opts?: { redact?: boolean; ja?: boolean }
 ): string {
   const redact = opts?.redact === true;
+  const l = (en: string, ja: string) => (opts?.ja ? ja : en);
   const clean = (s: string) => (redact ? redactSensitiveText(s) : s);
   const lines: string[] = [];
   lines.push(`# ${clean(group.name)}`);
   lines.push("");
-  lines.push(`- **Workflow Mode**: \`${group.workflowMode}\``);
-  lines.push(`- **Members**: ${group.members.length}`);
-  lines.push(`- **Messages**: ${group.messages.length}`);
+  lines.push(`- **${l("Workflow Mode", "進め方")}**: \`${group.workflowMode}\``);
+  lines.push(`- **${l("Members", "メンバー")}**: ${group.members.length}`);
+  lines.push(`- **${l("Messages", "メッセージ")}**: ${group.messages.length}`);
   lines.push("");
 
   if (group.sharedContext && group.sharedContext.trim()) {
-    lines.push("## Shared Context");
+    lines.push(l("## Shared Context", "## 共有メモ"));
     lines.push("");
     lines.push(clean(group.sharedContext.trim()));
     lines.push("");
   }
 
-  lines.push("## Conversation");
+  lines.push(l("## Conversation", "## 会話"));
   lines.push("");
   for (const m of group.messages) {
     const ts =
       typeof m.createdAtMs === "number" && Number.isFinite(m.createdAtMs)
         ? new Date(m.createdAtMs).toISOString().replace("T", " ").slice(0, 19)
-        : "unknown time";
-    const roleTag = m.role === "user" ? "User" : clean(m.senderName || "Assistant");
+        : l("unknown time", "時刻不明");
+    const roleTag = m.role === "user" ? l("User", "自分") : clean(m.senderName || "Assistant");
     const stage = m.stageLabel ? ` · ${m.stageLabel}` : "";
     const status = m.status && m.status !== "done" ? ` [${m.status}]` : "";
     lines.push(`### ${roleTag}${stage}${status} (${ts})`);
     lines.push("");
     if (m.quote?.snippet) {
       const qLines = clean(m.quote.snippet).replace(/\r\n/g, "\n").split("\n");
-      lines.push(`> Replying to ${clean(m.quote.senderName)}: ${qLines[0]}`);
+      lines.push(l(`> Replying to ${clean(m.quote.senderName)}: ${qLines[0]}`, `> 「${clean(m.quote.senderName)}」への返信：${qLines[0]}`));
       for (let qi = 1; qi < qLines.length; qi++) {
         lines.push(`> ${qLines[qi]}`);
       }
@@ -385,7 +386,7 @@ export function exportGroupChatToMarkdown(
       lines.push("");
     }
     if (m.error) {
-      lines.push(`> Error: ${clean(m.error)}`);
+      lines.push(`> ${l("Error", "エラー")}: ${clean(m.error)}`);
       lines.push("");
     }
   }
